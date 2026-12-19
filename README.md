@@ -1,6 +1,27 @@
 # MDVault
 
+[![Release](https://img.shields.io/badge/release-v1.0.0-blue)](https://github.com/liuchuhan1/MDVault/releases/tag/v1.0.0)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+[![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey)](https://github.com/liuchuhan1/MDVault)
+
 一款同时支持 **macOS / Windows / Linux** 的本地 Markdown 笔记软件。笔记存放在你指定的独立目录里，通过**私有 Git 仓库**在多台设备之间同步；写作时可在编辑模式与渲染页面之间自由切换。
+
+## 下载
+
+**Windows**（Releases 附件下载，无需登录）：
+
+| 版本 | 下载 |
+| --- | --- |
+| 安装包 | [MDVault Setup 1.0.0.exe](https://github.com/liuchuhan1/MDVault/releases/download/v1.0.0/MDVault.Setup.1.0.0.exe) |
+| 便携版（免安装） | [MDVault 1.0.0.exe](https://github.com/liuchuhan1/MDVault/releases/download/v1.0.0/MDVault.1.0.0.exe) |
+
+**macOS / Linux**：安装包需在对应系统上自行构建（平台机制限制，Apple 签名无法跨平台完成）：
+
+```bash
+npm install
+npm run pack:mac     # 生成 .dmg 与 .zip
+npm run pack:linux   # 生成 AppImage
+```
 
 ## 功能
 
