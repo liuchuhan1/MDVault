@@ -3,8 +3,21 @@
   "version": "1.0.0",
   "description": "跨平台 Markdown 笔记软件，支持私有 Git 仓库同步",
   "main": "dist-electron/main.js",
-  "author": "MDVault",
+  "author": "liuchuhan1",
   "license": "MIT",
+  "homepage": "https://github.com/liuchuhan1/MDVault",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/liuchuhan1/MDVault.git"
+  },
+  "keywords": [
+    "markdown",
+    "notes",
+    "electron",
+    "git-sync",
+    "mermaid",
+    "katex"
+  ],
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
