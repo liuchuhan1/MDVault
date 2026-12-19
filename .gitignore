@@ -1,0 +1,26 @@
+# 依赖
+node_modules/
+
+# 构建产物
+dist/
+dist-electron/
+
+# 打包输出（体积巨大，超过 GitHub 单文件 100MB 上限）
+# 安装包请通过 GitHub Releases 附件分发
+release/
+release_*/
+final_release/
+*.blockmap
+
+# 日志
+*.log
+
+# 系统文件
+.DS_Store
+Thumbs.db
+
+# 本地配置与凭据
+.env
+.env.local
+config.local.json
+client-ids.json

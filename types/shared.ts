@@ -1,0 +1,104 @@
+export interface AppConfig {
+  /** 独立存储目录（绝对路径） */
+  storageDir: string;
+  /** 私有 Git 仓库地址 */
+  gitRepoUrl: string;
+  /** 同步分支 */
+  gitBranch: string;
+  /** 提交作者 */
+  authorName: string;
+  authorEmail: string;
+  /** 启动时自动同步 */
+  syncOnStartup: boolean;
+  /** 界面主题 */
+  theme: 'light' | 'dark';
+  /** 笔记分组（每个分组对应一个专用私有仓库） */
+  groups: import('./integration').RepoGroup[];
+  /** 当前激活的分组 id；null 表示使用根存储目录 */
+  activeGroupId: string | null;
+}
+
+export interface NoteFile {
+  /** 文件名，含 .md 后缀 */
+  name: string;
+  /** 不含后缀的标题 */
+  title: string;
+  /** 字节大小 */
+  size: number;
+  /** 修改时间戳（毫秒） */
+  mtime: number;
+}
+
+export interface GitStatus {
+  initialized: boolean;
+  branch: string;
+  remoteUrl: string;
+  changedFiles: string[];
+  hasChanges: boolean;
+  lastCommit?: {
+    hash: string;
+    message: string;
+    date: string;
+  };
+}
+
+export interface SyncResult {
+  ok: boolean;
+  message: string;
+  committed?: boolean;
+  pulled?: boolean;
+  pushed?: boolean;
+}
+
+import type {
+  AuthType,
+  Collaborator,
+  CreateGroupInput,
+  GroupView,
+  IntegrationResult,
+  PlatformUser,
+  ProviderConfig,
+  ProviderId,
+  RepoGroup,
+  ShareResult,
+} from './integration';
+
+export interface Api {
+  getConfig: () => Promise<AppConfig>;
+  saveConfig: (config: AppConfig) => Promise<AppConfig>;
+  selectDirectory: () => Promise<string | null>;
+  listFiles: () => Promise<NoteFile[]>;
+  readFile: (name: string) => Promise<string>;
+  createFile: (title?: string) => Promise<NoteFile>;
+  importFiles: () => Promise<NoteFile[]>;
+  saveFile: (name: string, content: string) => Promise<NoteFile>;
+  renameFile: (oldName: string, newTitle: string) => Promise<NoteFile>;
+  deleteFile: (name: string) => Promise<void>;
+  openInFolder: () => Promise<void>;
+  getGitStatus: () => Promise<GitStatus>;
+  sync: (message?: string) => Promise<SyncResult>;
+  connectRepo: (url: string, branch: string) => Promise<SyncResult>;
+  openExternal: (url: string) => Promise<void>;
+
+  // Git 仓库集成
+  providers: () => Promise<IntegrationResult<ProviderConfig[]>>;
+  getClientId: (provider: ProviderId) => Promise<IntegrationResult<string>>;
+  saveClientId: (provider: ProviderId, clientId: string) => Promise<IntegrationResult>;
+  oauthLogin: (provider: ProviderId, clientId: string) => Promise<IntegrationResult<string>>;
+  patLogin: (provider: ProviderId, token: string, authType: AuthType) => Promise<IntegrationResult<string>>;
+  hasSession: (provider: ProviderId) => Promise<IntegrationResult<boolean>>;
+  createGroup: (input: CreateGroupInput) => Promise<IntegrationResult<{ id: string; name: string; repoFullName: string }>>;
+  importGroup: (
+    input: { provider: ProviderId; repoFullName: string; authType: AuthType; token?: string },
+  ) => Promise<IntegrationResult<{ id: string; name: string; repoFullName: string }>>;
+  listGroups: () => Promise<IntegrationResult<GroupView[]>>;
+  activateGroup: (groupId: string | null) => Promise<IntegrationResult>;
+  renameGroup: (groupId: string, name: string) => Promise<IntegrationResult>;
+  renameGroupRepo: (groupId: string, repoName: string) => Promise<IntegrationResult>;
+  removeGroup: (groupId: string) => Promise<IntegrationResult>;
+  findUsers: (groupId: string, keyword: string) => Promise<IntegrationResult<PlatformUser[]>>;
+  shareGroup: (groupId: string, username: string, permission: 'read' | 'write') => Promise<ShareResult>;
+  collaborators: (groupId: string) => Promise<IntegrationResult<Collaborator[]>>;
+  logout: (provider: ProviderId) => Promise<IntegrationResult>;
+  onOAuthProgress: (callback: (message: string) => void) => () => void;
+}
