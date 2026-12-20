@@ -8,20 +8,31 @@
 
 ## 下载
 
-**Windows**（Releases 附件下载，无需登录）：
+所有平台的安装包都在 [Releases v1.0.0](https://github.com/liuchuhan1/MDVault/releases/tag/v1.0.0) 附件中（无需登录）：
+
+**Windows**
 
 | 版本 | 下载 |
 | --- | --- |
 | 安装包 | [MDVault Setup 1.0.0.exe](https://github.com/liuchuhan1/MDVault/releases/download/v1.0.0/MDVault.Setup.1.0.0.exe) |
 | 便携版（免安装） | [MDVault 1.0.0.exe](https://github.com/liuchuhan1/MDVault/releases/download/v1.0.0/MDVault.1.0.0.exe) |
 
-**macOS / Linux**：安装包需在对应系统上自行构建（平台机制限制，Apple 签名无法跨平台完成）：
+**macOS**（Intel 芯片选 x64 版，M1/M2/M3 及更新芯片选 arm64 版；应用未做 Apple 公证，首次打开若被 Gatekeeper 拦截，请右键「打开」或在「系统设置 → 隐私与安全性」中放行）
 
-```bash
-npm install
-npm run pack:mac     # 生成 .dmg 与 .zip
-npm run pack:linux   # 生成 AppImage
-```
+| 版本 | 下载 |
+| --- | --- |
+| Apple Silicon（arm64） | [MDVault-1.0.0-arm64.dmg](https://github.com/liuchuhan1/MDVault/releases/download/v1.0.0/MDVault-1.0.0-arm64.dmg) |
+| Intel（x64） | [MDVault-1.0.0.dmg](https://github.com/liuchuhan1/MDVault/releases/download/v1.0.0/MDVault-1.0.0.dmg) |
+| Apple Silicon zip | [MDVault-1.0.0-arm64-mac.zip](https://github.com/liuchuhan1/MDVault/releases/download/v1.0.0/MDVault-1.0.0-arm64-mac.zip) |
+| Intel zip | [MDVault-1.0.0-mac.zip](https://github.com/liuchuhan1/MDVault/releases/download/v1.0.0/MDVault-1.0.0-mac.zip) |
+
+**Linux**
+
+| 版本 | 下载 |
+| --- | --- |
+| AppImage（x64） | [MDVault-1.0.0.AppImage](https://github.com/liuchuhan1/MDVault/releases/download/v1.0.0/MDVault-1.0.0.AppImage) |
+
+> AppImage 首次运行：`chmod +x MDVault-1.0.0.AppImage && ./MDVault-1.0.0.AppImage`（或安装后通过桌面入口启动）。
 
 ## 功能
 
