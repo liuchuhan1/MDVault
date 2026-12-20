@@ -48,11 +48,19 @@ export default function GroupPanel({
 }: GroupPanelProps) {
   const [editing, setEditing] = useState<string | null>(null);
   const [draft, setDraft] = useState('');
+  const [editingRepo, setEditingRepo] = useState<string | null>(null);
+  const [repoDraft, setRepoDraft] = useState('');
 
   const commit = () => {
     if (editing && draft.trim()) onRename(editing, draft.trim());
     setEditing(null);
     setDraft('');
+  };
+
+  const commitRepo = () => {
+    if (editingRepo && repoDraft.trim()) onRenameRepo(editingRepo, repoDraft.trim());
+    setEditingRepo(null);
+    setRepoDraft('');
   };
 
   return (
@@ -122,9 +130,25 @@ export default function GroupPanel({
                   {group.name}
                 </span>
               )}
-              <span className="group-item__repo" title={group.repoFullName}>
-                {group.repoFullName}
-              </span>
+              {editingRepo === group.id ? (
+                <input
+                  className="group-item__rename group-item__rename--repo"
+                  value={repoDraft}
+                  autoFocus
+                  title="输入新仓库名，回车确认（Esc 取消）"
+                  onChange={(event) => setRepoDraft(event.target.value)}
+                  onBlur={commitRepo}
+                  onClick={(event) => event.stopPropagation()}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter') commitRepo();
+                    if (event.key === 'Escape') setEditingRepo(null);
+                  }}
+                />
+              ) : (
+                <span className="group-item__repo" title={group.repoFullName}>
+                  {group.repoFullName}
+                </span>
+              )}
             </div>
             <div className="group-item__tools">
               <button
@@ -142,9 +166,10 @@ export default function GroupPanel({
                 title="重命名仓库"
                 onClick={(event) => {
                   event.stopPropagation();
-                  const current = group.repoFullName.split('/')[1];
-                  const next = window.prompt('输入新的仓库名称', current);
-                  if (next?.trim()) onRenameRepo(group.id, next.trim());
+                  // Electron 不支持 window.prompt（调用会直接抛错），改用内联输入
+                  if (editingRepo === group.id) return;
+                  setEditingRepo(group.id);
+                  setRepoDraft(group.repoFullName.split('/')[1]);
                 }}
               >
                 <GitFork size={12} />

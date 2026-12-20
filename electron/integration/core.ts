@@ -222,6 +222,15 @@ export function stripCredentials(url: string): string {
 }
 
 /**
+ * 更新仓库元数据（名称/描述）使用的 HTTP 方法。
+ * GitHub 与 Gitee 官方 API 是 PATCH /repos/{owner}/{repo}；
+ * GitLab 是 PUT /projects/:id。方法用错时 GitHub 会直接返回 404（端点不存在）。
+ */
+export function repoUpdateMethod(provider: CoreProviderId): 'PATCH' | 'PUT' {
+  return provider === 'gitlab' ? 'PUT' : 'PATCH';
+}
+
+/**
  * 冲突副本文件名：原名-本地冲突副本-时间戳，与目录中已有文件重名时自动追加序号。
  * 「两者都保留」策略使用：本地版本另存副本，云端版本作为正式文件生效。
  */

@@ -1,5 +1,5 @@
 import { net } from 'electron';
-import { classifyHttpError } from './core.ts';
+import { classifyHttpError, repoUpdateMethod } from './core.ts';
 import { getProvider } from './providers.ts';
 import type { Collaborator, ErrorCode, PlatformUser, ProviderId } from '../../types/integration';
 
@@ -145,7 +145,6 @@ export async function renameRepo(
   newName: string,
   description: string,
 ): Promise<{ fullName: string; webUrl: string }> {
-  const [, repo] = repoFullName.split('/');
   let endpoint: string;
   let body: Record<string, unknown>;
 
@@ -167,12 +166,14 @@ export async function renameRepo(
   // 代理/劫持设备偶发对修改类请求返回假 404（上游连接失败时代理吐自己的 404 页面）。
   // GitHub 官方 404 的 JSON 含 "docs.github.com" 特征，据此区分：
   // 官方 404 → GET 探测复核（可达/网络错误都重试，同样 404 才是真无权限）；
-  // 非官方特征（HTML 等）→ 代理劫持，直接重试
+  // 非官方特征（HTML 等）→ 代理劫持，直接重试。
+  // 注意方法必须正确：GitHub/Gitee 是 PATCH，GitLab 是 PUT——
+  // GitHub 对不存在的"方法+路径"组合同样返回 404，方法错误会被误判为无权限。
   let lastError: unknown;
   for (let attempt = 0; attempt < 3; attempt += 1) {
     try {
       const data = await apiRequest<Record<string, unknown>>(provider, token, endpoint, {
-        method: provider === 'gitee' ? 'PATCH' : 'PUT',
+        method: repoUpdateMethod(provider),
         body,
       });
       return {

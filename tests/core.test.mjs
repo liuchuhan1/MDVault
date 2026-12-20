@@ -14,6 +14,7 @@ import {
   makeCloneUrl,
   normalizeGroupName,
   parseMarker,
+  repoUpdateMethod,
   stripCredentials,
   toRepoName,
   uniqueGroupName,
@@ -98,6 +99,13 @@ test('凭据 URL 构造与脱敏', () => {
   assert.equal(stripCredentials(url), 'https://github.com/alice/notes.git');
   assert.ok(makeCloneUrl('gitlab', 'a/b', 't').includes('oauth2:'));
   assert.throws(() => makeCloneUrl('unknown', 'a/b', 't'), /不支持的平台/);
+});
+
+test('仓库更新方法映射：GitHub/Gitee 用 PATCH，GitLab 用 PUT', () => {
+  // GitHub 对 PUT /repos/{owner}/{repo} 返回 404（端点不存在），必须用 PATCH
+  assert.equal(repoUpdateMethod('github'), 'PATCH');
+  assert.equal(repoUpdateMethod('gitee'), 'PATCH');
+  assert.equal(repoUpdateMethod('gitlab'), 'PUT');
 });
 
 test('冲突副本命名：带时间戳且与已有文件自动错开', () => {

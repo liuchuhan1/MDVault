@@ -1854,3 +1854,9 @@ button {
   padding: 5px 10px;
   font-size: 12.5px;
 }
+
+/* 仓库重命名内联输入（比分组名输入更小一号） */
+.group-item__rename--repo {
+  font-size: 11px;
+  padding: 1px 4px;
+}

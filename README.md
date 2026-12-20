@@ -1,6 +1,6 @@
 # MDVault
 
-[![Release](https://img.shields.io/badge/release-v1.0.2-blue)](https://github.com/liuchuhan1/MDVault/releases/tag/v1.0.2)
+[![Release](https://img.shields.io/badge/release-v1.0.3-blue)](https://github.com/liuchuhan1/MDVault/releases/tag/v1.0.3)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey)](https://github.com/liuchuhan1/MDVault)
 
@@ -8,31 +8,31 @@
 
 ## 下载
 
-所有平台的安装包都在 [Releases v1.0.2](https://github.com/liuchuhan1/MDVault/releases/tag/v1.0.2) 附件中（无需登录）：
+所有平台的安装包都在 [Releases v1.0.3](https://github.com/liuchuhan1/MDVault/releases/tag/v1.0.3) 附件中（无需登录）：
 
 **Windows**
 
 | 版本 | 下载 |
 | --- | --- |
-| 安装包 | [MDVault Setup 1.0.2.exe](https://github.com/liuchuhan1/MDVault/releases/download/v1.0.2/MDVault.Setup.1.0.2.exe) |
-| 便携版（免安装） | [MDVault 1.0.2.exe](https://github.com/liuchuhan1/MDVault/releases/download/v1.0.2/MDVault.1.0.2.exe) |
+| 安装包 | [MDVault Setup 1.0.3.exe](https://github.com/liuchuhan1/MDVault/releases/download/v1.0.3/MDVault.Setup.1.0.3.exe) |
+| 便携版（免安装） | [MDVault 1.0.3.exe](https://github.com/liuchuhan1/MDVault/releases/download/v1.0.3/MDVault.1.0.3.exe) |
 
 **macOS**（Intel 芯片选 x64 版，M1/M2/M3 及更新芯片选 arm64 版；应用未做 Apple 公证，首次打开若被 Gatekeeper 拦截，请右键「打开」或在「系统设置 → 隐私与安全性」中放行）
 
 | 版本 | 下载 |
 | --- | --- |
-| Apple Silicon（arm64） | [MDVault-1.0.2-arm64.dmg](https://github.com/liuchuhan1/MDVault/releases/download/v1.0.2/MDVault-1.0.2-arm64.dmg) |
-| Intel（x64） | [MDVault-1.0.2.dmg](https://github.com/liuchuhan1/MDVault/releases/download/v1.0.2/MDVault-1.0.2.dmg) |
-| Apple Silicon zip | [MDVault-1.0.2-arm64-mac.zip](https://github.com/liuchuhan1/MDVault/releases/download/v1.0.2/MDVault-1.0.2-arm64-mac.zip) |
-| Intel zip | [MDVault-1.0.2-mac.zip](https://github.com/liuchuhan1/MDVault/releases/download/v1.0.2/MDVault-1.0.2-mac.zip) |
+| Apple Silicon（arm64） | [MDVault-1.0.3-arm64.dmg](https://github.com/liuchuhan1/MDVault/releases/download/v1.0.3/MDVault-1.0.3-arm64.dmg) |
+| Intel（x64） | [MDVault-1.0.3.dmg](https://github.com/liuchuhan1/MDVault/releases/download/v1.0.3/MDVault-1.0.3.dmg) |
+| Apple Silicon zip | [MDVault-1.0.3-arm64-mac.zip](https://github.com/liuchuhan1/MDVault/releases/download/v1.0.3/MDVault-1.0.3-arm64-mac.zip) |
+| Intel zip | [MDVault-1.0.3-mac.zip](https://github.com/liuchuhan1/MDVault/releases/download/v1.0.3/MDVault-1.0.3-mac.zip) |
 
 **Linux**
 
 | 版本 | 下载 |
 | --- | --- |
-| AppImage（x64） | [MDVault-1.0.2.AppImage](https://github.com/liuchuhan1/MDVault/releases/download/v1.0.2/MDVault-1.0.2.AppImage) |
+| AppImage（x64） | [MDVault-1.0.3.AppImage](https://github.com/liuchuhan1/MDVault/releases/download/v1.0.3/MDVault-1.0.3.AppImage) |
 
-> AppImage 首次运行：`chmod +x MDVault-1.0.2.AppImage && ./MDVault-1.0.2.AppImage`（或安装后通过桌面入口启动）。
+> AppImage 首次运行：`chmod +x MDVault-1.0.3.AppImage && ./MDVault-1.0.3.AppImage`（或安装后通过桌面入口启动）。
 
 ## 功能
 
