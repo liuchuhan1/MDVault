@@ -155,7 +155,7 @@ npm run pack:linux   # Linux：生成 AppImage 到 release/
 
 示例：
 
-````markdown
+
 ```mermaid
 flowchart LR
   A[本地笔记] --> B[Git 提交]
