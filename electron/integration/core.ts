@@ -220,3 +220,23 @@ export function makeCloneUrl(provider: string, repoFullName: string, token: stri
 export function stripCredentials(url: string): string {
   return url.replace(/\/\/[^@/]+@/, '//');
 }
+
+/**
+ * 冲突副本文件名：原名-本地冲突副本-时间戳，与目录中已有文件重名时自动追加序号。
+ * 「两者都保留」策略使用：本地版本另存副本，云端版本作为正式文件生效。
+ */
+export function conflictCopyName(original: string, taken: readonly string[], now: Date = new Date()): string {
+  const dot = original.lastIndexOf('.');
+  const base = dot > 0 ? original.slice(0, dot) : original;
+  const ext = dot > 0 ? original.slice(dot) : '';
+  const pad = (value: number) => String(value).padStart(2, '0');
+  const stamp = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}${pad(now.getMinutes())}`;
+  const lowerTaken = taken.map((item) => item.toLowerCase());
+  let name = `${base}-本地冲突副本-${stamp}${ext}`;
+  let index = 2;
+  while (lowerTaken.includes(name.toLowerCase())) {
+    name = `${base}-本地冲突副本-${stamp}-${index}${ext}`;
+    index += 1;
+  }
+  return name;
+}

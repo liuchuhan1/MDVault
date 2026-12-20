@@ -33,8 +33,6 @@ export default function ConnectWizard({ onClose, onCreated, onToast }: ConnectWi
   const [busy, setBusy] = useState(false);
   const [mode, setMode] = useState<'create' | 'import'>('create');
   const [groupName, setGroupName] = useState('');
-  const [repoName, setRepoName] = useState('');
-  const [description, setDescription] = useState('');
   const [importRepo, setImportRepo] = useState('');
   const [ghStatus, setGhStatus] = useState<{ installed: boolean; loggedIn: boolean } | null>(null);
   const [showAdvanced, setShowAdvanced] = useState(false);
@@ -132,8 +130,9 @@ export default function ConnectWizard({ onClose, onCreated, onToast }: ConnectWi
           ? await window.api.createGroup({
               provider: providerId,
               groupName,
-              repoName,
-              description,
+              // 仓库名与描述留空：由后端根据分组名自动生成
+              repoName: '',
+              description: '',
               authType,
             })
           : await window.api.importGroup({ provider: providerId, repoFullName: importRepo, authType });
@@ -307,15 +306,6 @@ export default function ConnectWizard({ onClose, onCreated, onToast }: ConnectWi
                 <ArrowLeft size={14} /> 更换授权方式
               </button>
 
-              <div className="segmented segmented--small wizard-mode">
-                <button className={mode === 'create' ? 'active' : ''} onClick={() => setMode('create')}>
-                  <Plus size={13} /> 新建仓库
-                </button>
-                <button className={mode === 'import' ? 'active' : ''} onClick={() => setMode('import')}>
-                  <GitBranch size={13} /> 导入已有专用仓库
-                </button>
-              </div>
-
               {mode === 'create' ? (
                 <>
                   <label className="field-label">分组名称</label>
@@ -326,23 +316,18 @@ export default function ConnectWizard({ onClose, onCreated, onToast }: ConnectWi
                     placeholder="例如：工作笔记"
                     autoFocus
                   />
-                  <label className="field-label">仓库名称（可选）</label>
-                  <input
-                    className="input"
-                    value={repoName}
-                    onChange={(event) => setRepoName(event.target.value)}
-                    placeholder="留空则根据分组名自动生成"
-                  />
-                  <label className="field-label">仓库描述（可选）</label>
-                  <input
-                    className="input"
-                    value={description}
-                    onChange={(event) => setDescription(event.target.value)}
-                    placeholder="留空则自动生成"
-                  />
                   <div className="wizard-note">
-                    <Lock size={13} /> 仓库将创建为私有，并写入 MDVault 统一标记；同名分组与仓库名会被自动检测。
+                    <Lock size={13} /> 点击下方按钮即全自动完成：创建私有仓库 → 写入专用标记 →
+                    首次提交并推送。仓库名与描述将根据分组名自动生成。
                   </div>
+                  <button
+                    className="btn btn--primary btn--block"
+                    onClick={() => void submit()}
+                    disabled={busy || !groupName.trim()}
+                  >
+                    {busy ? <Loader2 size={15} className="spin" /> : <Plus size={15} />}
+                    {busy ? '正在自动创建私有仓库…' : '一键创建私有仓库'}
+                  </button>
                 </>
               ) : (
                 <>
@@ -357,16 +342,24 @@ export default function ConnectWizard({ onClose, onCreated, onToast }: ConnectWi
                   <div className="wizard-note">
                     <Lock size={13} /> 仅可导入带 MDVault 标记的本软件专用仓库，普通仓库会被拒绝。
                   </div>
+                  <button
+                    className="btn btn--primary btn--block"
+                    onClick={() => void submit()}
+                    disabled={busy || !importRepo.trim()}
+                  >
+                    {busy ? <Loader2 size={15} className="spin" /> : <GitBranch size={15} />}
+                    {busy ? '处理中…' : '校验标记并导入'}
+                  </button>
                 </>
               )}
 
               <button
-                className="btn btn--primary btn--block"
-                onClick={() => void submit()}
-                disabled={busy || (mode === 'create' ? !groupName.trim() : !importRepo.trim())}
+                className="toggle-advanced"
+                onClick={() => setMode(mode === 'create' ? 'import' : 'create')}
               >
-                {busy ? <Loader2 size={15} className="spin" /> : <Plus size={15} />}
-                {busy ? '处理中…' : mode === 'create' ? '创建分组与私有仓库' : '校验标记并导入'}
+                {mode === 'create'
+                  ? '已有专用仓库？切换到导入（高级）'
+                  : '返回：一键新建私有仓库'}
               </button>
             </div>
           )}

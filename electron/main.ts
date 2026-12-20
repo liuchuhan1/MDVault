@@ -14,9 +14,10 @@ import {
   saveFile,
   selectDirectory,
 } from './fileManager';
-import { connectRepo, getGitStatus, sync } from './gitManager';
+import { abortSync, connectRepo, getGitStatus, resolveConflicts, sync } from './gitManager';
 import { stripCredentials } from './integration/core.ts';
 import { registerIntegrationIpc } from './integration/index.ts';
+import type { ConflictChoice } from '../types/shared';
 
 const isDev = Boolean(process.env.VITE_DEV_SERVER_URL);
 let mainWindow: BrowserWindow | null = null;
@@ -77,6 +78,10 @@ function registerIpc(): void {
 
   ipcMain.handle('git:status', () => getGitStatus());
   ipcMain.handle('git:sync', (_event, message?: string) => sync(message));
+  ipcMain.handle('git:resolveConflicts', (_event, choices: Record<string, string>) =>
+    resolveConflicts(choices as Record<string, ConflictChoice>),
+  );
+  ipcMain.handle('git:abortSync', () => abortSync());
   ipcMain.handle('git:connect', (_event, url: string, branch: string) => connectRepo(url, branch));
 
   ipcMain.handle('shell:openExternal', (_event, url: string) => {

@@ -42,12 +42,27 @@ export interface GitStatus {
   };
 }
 
+/** 同步冲突文件信息 */
+export interface ConflictFile {
+  /** 相对当前工作目录的路径（正斜杠分隔） */
+  path: string;
+  /** 本地版本最后修改时间（ISO 8601，可能缺失） */
+  localTime?: string;
+  /** 云端版本最后修改时间（ISO 8601，可能缺失） */
+  remoteTime?: string;
+}
+
+/** 冲突保留方式：ours=保留本地 theirs=下载云端 both=两者都保留 */
+export type ConflictChoice = 'ours' | 'theirs' | 'both';
+
 export interface SyncResult {
   ok: boolean;
   message: string;
   committed?: boolean;
   pulled?: boolean;
   pushed?: boolean;
+  /** 同步发现冲突时返回；用户逐文件决策后调用 resolveConflicts 继续完成合并 */
+  conflicts?: ConflictFile[];
 }
 
 import type {
@@ -77,6 +92,10 @@ export interface Api {
   openInFolder: () => Promise<void>;
   getGitStatus: () => Promise<GitStatus>;
   sync: (message?: string) => Promise<SyncResult>;
+  /** 逐文件提交冲突保留方式（ours/theirs/both），全部处理后自动完成合并并推送 */
+  resolveConflicts: (choices: Record<string, ConflictChoice>) => Promise<SyncResult>;
+  /** 放弃本次同步：回滚合并状态，本地保持快照提交时的内容 */
+  abortSync: () => Promise<SyncResult>;
   connectRepo: (url: string, branch: string) => Promise<SyncResult>;
   openExternal: (url: string) => Promise<void>;
 

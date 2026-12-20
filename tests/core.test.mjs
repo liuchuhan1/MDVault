@@ -7,6 +7,7 @@ import {
   MARKER_SCHEMA,
   buildDescription,
   classifyHttpError,
+  conflictCopyName,
   createMarker,
   isDuplicateName,
   isMarkedDescription,
@@ -97,4 +98,23 @@ test('凭据 URL 构造与脱敏', () => {
   assert.equal(stripCredentials(url), 'https://github.com/alice/notes.git');
   assert.ok(makeCloneUrl('gitlab', 'a/b', 't').includes('oauth2:'));
   assert.throws(() => makeCloneUrl('unknown', 'a/b', 't'), /不支持的平台/);
+});
+
+test('冲突副本命名：带时间戳且与已有文件自动错开', () => {
+  const now = new Date('2026-12-20T10:30:00');
+  const name = conflictCopyName('会议记录.md', [], now);
+  assert.equal(name, '会议记录-本地冲突副本-2026-12-20 1030.md');
+
+  // 重名自动追加序号
+  const taken = ['会议记录-本地冲突副本-2026-12-20 1030.md'];
+  const second = conflictCopyName('会议记录.md', taken, now);
+  assert.equal(second, '会议记录-本地冲突副本-2026-12-20 1030-2.md');
+
+  // 无扩展名文件也能命名
+  const bare = conflictCopyName('readme', [], now);
+  assert.equal(bare, 'readme-本地冲突副本-2026-12-20 1030');
+
+  // 重名检测忽略大小写，扩展名保留原样
+  const third = conflictCopyName('Readme.MD', ['readme-本地冲突副本-2026-12-20 1030.md'], now);
+  assert.equal(third, 'Readme-本地冲突副本-2026-12-20 1030-2.MD');
 });

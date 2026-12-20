@@ -17,6 +17,8 @@ const api: Api = {
 
   getGitStatus: () => ipcRenderer.invoke('git:status'),
   sync: (message) => ipcRenderer.invoke('git:sync', message),
+  resolveConflicts: (choices) => ipcRenderer.invoke('git:resolveConflicts', choices),
+  abortSync: () => ipcRenderer.invoke('git:abortSync'),
   connectRepo: (url, branch) => ipcRenderer.invoke('git:connect', url, branch),
   openExternal: (url) => ipcRenderer.invoke('shell:openExternal', url),
 

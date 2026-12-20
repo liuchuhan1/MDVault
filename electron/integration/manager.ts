@@ -267,7 +267,8 @@ export async function importGroup(input: {
     const cloneUrl = makeCloneUrl(input.provider, fullName, token);
 
     try {
-      await simpleGit().clone(cloneUrl, localPath, ['--depth', '1']);
+      // 完整克隆（不带 --depth），否则日后三方合并找不到共同祖先，冲突无法自动处理
+      await simpleGit().clone(cloneUrl, localPath);
     } catch (error) {
       await fs.rm(localPath, { recursive: true, force: true }).catch(() => undefined);
       const detail = error instanceof Error ? error.message : String(error);

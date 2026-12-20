@@ -762,11 +762,15 @@ button {
   height: 100%;
   width: 100%;
   overflow: hidden;
+  display: flex;
+  flex-direction: column;
 }
 
 .editor-pane__code,
 .editor-pane__code .cm-editor {
   height: 100% !important;
+  flex: 1;
+  min-height: 0;
 }
 
 .editor-pane .cm-scroller {
@@ -1630,4 +1634,185 @@ button {
 
 ::-webkit-scrollbar-track {
   background: transparent;
+}
+
+/* ---------- 编辑器工具栏 ---------- */
+
+.editor-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  padding: 5px 8px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-subtle);
+  flex-shrink: 0;
+}
+
+.editor-toolbar__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 26px;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.editor-toolbar__btn:hover:not(:disabled) {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+
+.editor-toolbar__btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.editor-toolbar__sep {
+  width: 1px;
+  height: 16px;
+  background: var(--border);
+  margin: 0 5px;
+  flex-shrink: 0;
+}
+
+.editor-toolbar__formula {
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1;
+}
+
+.editor-toolbar__emoji {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+.editor-toolbar__emoji-panel {
+  position: absolute;
+  top: 30px;
+  left: 0;
+  z-index: 40;
+  display: grid;
+  grid-template-columns: repeat(5, 32px);
+  padding: 6px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: 0 6px 20px var(--shadow);
+}
+
+.editor-toolbar__emoji-panel button {
+  width: 32px;
+  height: 30px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.editor-toolbar__emoji-panel button:hover {
+  background: var(--bg-hover);
+}
+
+/* ---------- 同步冲突弹窗 ---------- */
+
+.modal--conflict {
+  width: min(760px, 92vw);
+  max-height: 86vh;
+}
+
+.conflict-icon {
+  vertical-align: -3px;
+  color: var(--warning);
+  margin-right: 6px;
+}
+
+.conflict-item {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px 14px;
+  margin-bottom: 12px;
+}
+
+.conflict-item--done {
+  border-color: var(--border-strong);
+}
+
+.conflict-item__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+}
+
+.conflict-item__path {
+  font-size: 13.5px;
+  color: var(--text);
+  word-break: break-all;
+}
+
+.conflict-item__time {
+  font-size: 12px;
+  color: var(--text-faint);
+  white-space: nowrap;
+}
+
+.conflict-item__choices {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.choice-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  padding: 9px 11px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-subtle);
+  cursor: pointer;
+  text-align: left;
+}
+
+.choice-card svg {
+  color: var(--text-muted);
+}
+
+.choice-card strong {
+  font-size: 13px;
+  color: var(--text);
+  font-weight: 500;
+}
+
+.choice-card span {
+  font-size: 11.5px;
+  color: var(--text-faint);
+  line-height: 1.45;
+}
+
+.choice-card:hover:not(:disabled) {
+  border-color: var(--border-strong);
+  background: var(--bg-hover);
+}
+
+.choice-card--active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.choice-card--active strong {
+  color: var(--accent);
 }

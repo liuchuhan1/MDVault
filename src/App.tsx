@@ -17,8 +17,9 @@ import PreviewPane from './components/PreviewPane';
 import SettingsModal from './components/SettingsModal';
 import ConnectWizard from './components/ConnectWizard';
 import ShareModal from './components/ShareModal';
+import ConflictDialog from './components/ConflictDialog';
 import { countWords } from './utils/markdown';
-import type { AppConfig, GitStatus, NoteFile, SyncResult } from '../types/shared';
+import type { AppConfig, ConflictChoice, ConflictFile, GitStatus, NoteFile, SyncResult } from '../types/shared';
 import type { GroupView } from '../types/integration';
 
 type ViewMode = 'edit' | 'split' | 'preview';
@@ -51,6 +52,8 @@ export default function App() {
   const [groups, setGroups] = useState<GroupView[]>([]);
   const [wizardOpen, setWizardOpen] = useState(false);
   const [shareTarget, setShareTarget] = useState<{ id: string; name: string } | null>(null);
+  /** 同步冲突待决策文件；非 null 时显示冲突弹窗 */
+  const [conflicts, setConflicts] = useState<ConflictFile[] | null>(null);
 
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pendingRef = useRef<{ name: string; content: string } | null>(null);
@@ -118,7 +121,12 @@ export default function App() {
 
         if (loadedConfig.syncOnStartup && loadedConfig.gitRepoUrl) {
           const result = await window.api.sync();
-          showToast(result.ok ? 'ok' : 'err', result.message);
+          if (result.conflicts?.length) {
+            setConflicts(result.conflicts);
+            showToast('info', result.message);
+          } else {
+            showToast(result.ok ? 'ok' : 'err', result.message);
+          }
           const [refreshedFiles, refreshedStatus] = await Promise.all([
             window.api.listFiles(),
             window.api.getGitStatus(),
@@ -248,10 +256,45 @@ export default function App() {
     try {
       await flushSave();
       const result: SyncResult = await window.api.sync();
-      showToast(result.ok ? 'ok' : 'err', result.message);
+      if (result.conflicts?.length) {
+        setConflicts(result.conflicts);
+        showToast('info', result.message);
+      } else {
+        showToast(result.ok ? 'ok' : 'err', result.message);
+      }
       await refreshAfterChange();
     } catch (error) {
       showToast('err', `同步失败：${messageOf(error)}`);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  /** 冲突弹窗确认：逐文件保留方式已选定，完成后自动合并推送 */
+  const handleResolveConflicts = async (choices: Record<string, ConflictChoice>) => {
+    setBusy(true);
+    try {
+      const result = await window.api.resolveConflicts(choices);
+      showToast(result.ok ? 'ok' : 'err', result.message);
+      if (result.ok) setConflicts(null);
+      await refreshAfterChange();
+    } catch (error) {
+      showToast('err', `处理冲突失败：${messageOf(error)}`);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  /** 冲突弹窗取消：回滚合并状态，本地保持快照内容 */
+  const handleAbortSync = async () => {
+    setBusy(true);
+    try {
+      const result = await window.api.abortSync();
+      showToast('info', result.message);
+      setConflicts(null);
+      await refreshAfterChange();
+    } catch (error) {
+      showToast('err', `取消同步失败：${messageOf(error)}`);
     } finally {
       setBusy(false);
     }
@@ -565,6 +608,15 @@ export default function App() {
           groupName={shareTarget.name}
           onClose={() => setShareTarget(null)}
           onToast={(kind, text) => showToast(kind, text)}
+        />
+      )}
+
+      {conflicts && conflicts.length > 0 && (
+        <ConflictDialog
+          conflicts={conflicts}
+          busy={busy}
+          onResolve={(choices) => void handleResolveConflicts(choices)}
+          onCancel={() => void handleAbortSync()}
         />
       )}
 
