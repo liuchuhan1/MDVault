@@ -2,8 +2,11 @@ import type { ProviderConfig, ProviderId } from '../../types/integration';
 
 /**
  * 平台能力表。
- * Gitee 的 OAuth 应用权限模型无法保证创建私有仓库，因此 oauthCreateRepo 设为 false，
- * 界面会自动引导用户走 API Key（PAT）路径；这正好覆盖“平台不支持自动创建”的回退场景。
+ * - GitHub 复用 GitHub CLI（gh）的官方公开 Client ID：设备码流程实测可用，用户无需注册 OAuth 应用。
+ * - GitLab 复用 GitLab CLI（glab）对 gitlab.com 的官方内置 Client ID：设备码流程实测可用
+ *   （端点 /oauth/authorize_device，GitLab 17.1+ 支持，gitlab.com 始终可用）。
+ * - Gitee 的 OAuth 应用权限模型无法保证创建私有仓库，且不支持设备码流程，oauthCreateRepo 设为 false，
+ *   界面自动引导用户走 API Key（PAT）路径——PAT 无需注册任何应用，正好覆盖回退场景。
  * 如需调整，只改这里即可，无需改动流程代码。
  */
 export const PROVIDERS: Record<ProviderId, ProviderConfig> = {
@@ -16,7 +19,9 @@ export const PROVIDERS: Record<ProviderId, ProviderConfig> = {
     tokenCreateUrl: 'https://github.com/settings/tokens/new?scopes=repo,read:user&description=MDVault',
     oauthAppUrl: 'https://github.com/settings/developers',
     cloneHost: 'github.com',
-    defaultClientId: '',
+    // GitHub CLI (gh) 官方 OAuth App 的公开 Client ID，支持设备码流程
+    defaultClientId: '178c6fc778ccc68e1d6a',
+    clientIdSource: 'GitHub CLI 官方公开 Client ID',
     capabilities: {
       deviceFlow: true,
       oauthCreateRepo: true,
@@ -29,18 +34,21 @@ export const PROVIDERS: Record<ProviderId, ProviderConfig> = {
     id: 'gitlab',
     label: 'GitLab',
     apiBase: 'https://gitlab.com/api/v4',
-    deviceUrl: 'https://gitlab.com/oauth/device_authorization',
+    // 注意：GitLab 设备码申请端点是 /oauth/authorize_device（下划线），不是 /oauth/device_authorization
+    deviceUrl: 'https://gitlab.com/oauth/authorize_device',
     tokenUrl: 'https://gitlab.com/oauth/token',
     tokenCreateUrl:
       'https://gitlab.com/-/user_settings/personal_access_tokens?name=MDVault&scopes=api,read_user,write_repository',
     oauthAppUrl: 'https://gitlab.com/-/profile/applications',
     cloneHost: 'gitlab.com',
-    defaultClientId: '',
+    // GitLab CLI (glab) 对 gitlab.com 的官方内置 OAuth 应用 ID（源码 internal/glinstance/host.go）
+    defaultClientId: '41d48f9422ebd655dd9cf2947d6979681dfaddc6d0c56f7628f6ada59559af1e',
+    clientIdSource: 'GitLab CLI 官方内置应用',
     capabilities: {
       deviceFlow: true,
       oauthCreateRepo: true,
       patCreateRepo: true,
-      oauthScopes: ['api', 'read_user', 'write_repository'],
+      oauthScopes: ['openid', 'profile', 'read_user', 'write_repository', 'api'],
       patScopes: ['api', 'read_user', 'write_repository'],
     },
   },

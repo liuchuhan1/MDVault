@@ -1,6 +1,7 @@
 import { ipcMain } from 'electron';
 import { listProviders } from './providers.ts';
 import { runDeviceFlow } from './oauth.ts';
+import { ghCliDetect, ghCliLogin } from './ghcli.ts';
 import { resolveCurrentUser } from './http.ts';
 import { getClientId, hasSession, saveClientId, setSession } from './credentials.ts';
 import {
@@ -43,6 +44,9 @@ function publicGroup(
 /** 注册所有 Git 集成相关 IPC */
 export function registerIntegrationIpc(): void {
   ipcMain.handle('integration:providers', () => ({ ok: true, data: listProviders() }));
+
+  ipcMain.handle('integration:ghDetect', () => ghCliDetect());
+  ipcMain.handle('integration:ghLogin', async (_event, provider: ProviderId) => ghCliLogin(provider));
 
   ipcMain.handle('integration:getClientId', async (_event, provider: ProviderId) => ({
     ok: true,

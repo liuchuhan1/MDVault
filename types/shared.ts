@@ -82,6 +82,8 @@ export interface Api {
 
   // Git 仓库集成
   providers: () => Promise<IntegrationResult<ProviderConfig[]>>;
+  ghDetect: () => Promise<IntegrationResult<{ installed: boolean; loggedIn: boolean }>>;
+  ghLogin: (provider: ProviderId) => Promise<IntegrationResult<string>>;
   getClientId: (provider: ProviderId) => Promise<IntegrationResult<string>>;
   saveClientId: (provider: ProviderId, clientId: string) => Promise<IntegrationResult>;
   oauthLogin: (provider: ProviderId, clientId: string) => Promise<IntegrationResult<string>>;

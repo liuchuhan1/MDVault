@@ -9,6 +9,7 @@ import {
   Lock,
   Plus,
   ShieldCheck,
+  Terminal,
   X,
 } from 'lucide-react';
 import type { AuthType, ProviderConfig, ProviderId } from '../../types/integration';
@@ -35,6 +36,8 @@ export default function ConnectWizard({ onClose, onCreated, onToast }: ConnectWi
   const [repoName, setRepoName] = useState('');
   const [description, setDescription] = useState('');
   const [importRepo, setImportRepo] = useState('');
+  const [ghStatus, setGhStatus] = useState<{ installed: boolean; loggedIn: boolean } | null>(null);
+  const [showAdvanced, setShowAdvanced] = useState(false);
 
   useEffect(() => {
     void window.api.providers().then((result) => {
@@ -52,8 +55,17 @@ export default function ConnectWizard({ onClose, onCreated, onToast }: ConnectWi
     setProviderId(id);
     const config = providers.find((item) => item.id === id);
     setAuthType(config?.capabilities.oauthCreateRepo ? 'oauth' : 'pat');
-    setClientId('');
+    // 预填内置公开 Client ID（官方 CLI），用户保存过的值优先
+    setClientId(config?.defaultClientId ?? '');
     setProgress('');
+    setShowAdvanced(false);
+    if (id === 'github') {
+      void window.api.ghDetect().then((result) => {
+        if (result.ok && result.data) setGhStatus(result.data);
+      });
+    } else {
+      setGhStatus(null);
+    }
     void window.api.getClientId(id).then((result) => {
       if (result.ok && result.data) setClientId(result.data);
     });
@@ -61,8 +73,8 @@ export default function ConnectWizard({ onClose, onCreated, onToast }: ConnectWi
   };
 
   const doOAuth = async () => {
-    if (!clientId.trim()) {
-      onToast('err', '请先填写 OAuth Client ID（必填）：需在平台注册 OAuth 应用后获得。');
+    if (!clientId.trim() && !provider?.defaultClientId) {
+      onToast('err', '请先填写 OAuth Client ID（该平台无内置 ID）：需在平台注册 OAuth 应用后获得。');
       return;
     }
     setBusy(true);
@@ -76,6 +88,21 @@ export default function ConnectWizard({ onClose, onCreated, onToast }: ConnectWi
       } else {
         onToast('err', result.message);
         setProgress('');
+      }
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const doGhLogin = async () => {
+    setBusy(true);
+    try {
+      const result = await window.api.ghLogin(providerId);
+      if (result.ok) {
+        onToast('ok', result.message);
+        setStep('form');
+      } else {
+        onToast('err', result.message);
       }
     } finally {
       setBusy(false);
@@ -189,30 +216,52 @@ export default function ConnectWizard({ onClose, onCreated, onToast }: ConnectWi
               {authType === 'oauth' && canOAuth && (
                 <div className="auth-detail">
                   <h3>设备码授权</h3>
-                  <div className="permission-box">
+                  <div className="permission-box permission-box--ok">
                     <p>
-                      Client ID <strong>必填</strong>：OAuth 协议要求应用身份，需在平台注册一个 OAuth 应用后取得（无需回调地址、无需 Client Secret）。填写一次后软件会记住，下次自动带出。
+                      <Check size={13} /> <strong>无需注册应用</strong>
+                      ：已内置{provider.clientIdSource ? `「${provider.clientIdSource}」` : '公开 Client ID'}
+                      ，直接点下方按钮，在弹窗中输入验证码完成授权即可。
                     </p>
-                    <button
-                      className="btn btn--outline"
-                      onClick={() => provider && void window.api.openExternal(provider.oauthAppUrl)}
-                    >
-                      <ExternalLink size={14} /> 打开 {provider?.label ?? '平台'} 的 OAuth 应用注册页
-                    </button>
-                    <p className="permission-hint">注册时应用类型选择「桌面应用 / TV 和设备」即可。</p>
+                    {providerId === 'github' && ghStatus?.installed && ghStatus.loggedIn && (
+                      <button className="btn btn--outline" onClick={() => void doGhLogin()} disabled={busy}>
+                        {busy ? <Loader2 size={14} className="spin" /> : <Terminal size={14} />}
+                        更快：复用本机 GitHub CLI 登录态（免弹窗）
+                      </button>
+                    )}
+                    {providerId === 'github' && ghStatus?.installed && !ghStatus.loggedIn && (
+                      <p className="permission-hint">
+                        本机已安装 GitHub CLI 但未登录；在终端执行 gh auth login 后可一键复用。
+                      </p>
+                    )}
                   </div>
-                  <label className="field-label">OAuth Client ID（必填）</label>
-                  <input
-                    className="input"
-                    value={clientId}
-                    onChange={(event) => setClientId(event.target.value)}
-                    placeholder="粘贴注册后获得的 Client ID"
-                  />
-                  <button className="btn btn--primary" onClick={() => void doOAuth()} disabled={busy || !clientId.trim()}>
+                  <button className="btn btn--primary" onClick={() => void doOAuth()} disabled={busy}>
                     {busy ? <Loader2 size={15} className="spin" /> : <ShieldCheck size={15} />}
                     {busy ? '等待授权…' : '打开授权弹窗'}
                   </button>
                   {progress && <div className="auth-progress">{progress}</div>}
+                  <button className="toggle-advanced" onClick={() => setShowAdvanced((value) => !value)}>
+                    {showAdvanced ? '收起高级选项' : '使用自己注册的 OAuth 应用（高级）'}
+                  </button>
+                  {showAdvanced && (
+                    <>
+                      <label className="field-label">OAuth Client ID</label>
+                      <input
+                        className="input"
+                        value={clientId}
+                        onChange={(event) => setClientId(event.target.value)}
+                        placeholder={`留空则使用内置${provider.clientIdSource ?? '公开 Client ID'}`}
+                      />
+                      <button
+                        className="btn btn--outline"
+                        onClick={() => provider && void window.api.openExternal(provider.oauthAppUrl)}
+                      >
+                        <ExternalLink size={14} /> 打开 {provider?.label ?? '平台'} 的 OAuth 应用注册页
+                      </button>
+                      <p className="permission-hint">
+                        注册时应用类型选择「桌面应用 / TV 和设备」即可，无需回调地址与 Client Secret。
+                      </p>
+                    </>
+                  )}
                 </div>
               )}
 

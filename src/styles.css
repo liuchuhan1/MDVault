@@ -1395,6 +1395,41 @@ button {
   color: var(--ok) !important;
 }
 
+/* 无需注册提示框：绿色调强调 */
+.permission-box--ok {
+  border-color: color-mix(in srgb, var(--ok) 35%, transparent);
+  background: color-mix(in srgb, var(--ok) 7%, var(--bg-subtle));
+}
+
+.permission-box--ok > p:first-child {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  color: var(--ok);
+}
+
+.permission-box--ok > p:first-child svg {
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+/* 高级选项折叠开关 */
+.toggle-advanced {
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--text-muted);
+  font-size: 11.5px;
+  cursor: pointer;
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+  align-self: flex-start;
+}
+
+.toggle-advanced:hover {
+  color: var(--accent);
+}
+
 .auth-progress {
   padding: 9px 12px;
   border-radius: 7px;

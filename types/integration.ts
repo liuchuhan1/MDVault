@@ -32,8 +32,10 @@ export interface ProviderConfig {
   /** 克隆主机名 */
   cloneHost: string;
   capabilities: ProviderCapabilities;
-  /** 默认 OAuth Client ID（通常为空，由用户在弹窗中填写） */
+  /** 默认 OAuth Client ID（官方 CLI 公开 ID，可由用户覆盖为自注册应用的 ID） */
   defaultClientId: string;
+  /** 默认 Client ID 的来源说明（用于界面展示"无需注册"） */
+  clientIdSource?: string;
 }
 
 /** OAuth 设备码响应 */

@@ -21,6 +21,8 @@ const api: Api = {
   openExternal: (url) => ipcRenderer.invoke('shell:openExternal', url),
 
   providers: () => ipcRenderer.invoke('integration:providers'),
+  ghDetect: () => ipcRenderer.invoke('integration:ghDetect'),
+  ghLogin: (provider) => ipcRenderer.invoke('integration:ghLogin', provider),
   getClientId: (provider) => ipcRenderer.invoke('integration:getClientId', provider),
   saveClientId: (provider, clientId) => ipcRenderer.invoke('integration:saveClientId', provider, clientId),
   oauthLogin: (provider, clientId) => ipcRenderer.invoke('integration:oauthLogin', provider, clientId),
