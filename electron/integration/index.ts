@@ -41,6 +41,9 @@ function publicGroup(
   };
 }
 
+/** 当前进行中的 OAuth 授权取消器（供「取消授权」按钮调用） */
+let activeOauthCancel: (() => void) | null = null;
+
 /** 注册所有 Git 集成相关 IPC */
 export function registerIntegrationIpc(): void {
   ipcMain.handle('integration:providers', () => ({ ok: true, data: listProviders() }));
@@ -58,14 +61,34 @@ export function registerIntegrationIpc(): void {
   });
 
   ipcMain.handle('integration:oauthLogin', async (event, provider: ProviderId, clientId: string) => {
+    let cancelled = false;
+    activeOauthCancel = () => {
+      cancelled = true;
+    };
     try {
-      const session = await runDeviceFlow(provider, clientId, (message) => {
-        event.sender.send('integration:oauthProgress', message);
-      });
+      const session = await runDeviceFlow(
+        provider,
+        clientId,
+        (message) => {
+          event.sender.send('integration:oauthProgress', message);
+        },
+        {
+          onUserCode: (info) => event.sender.send('integration:oauthUserCode', info),
+          isCancelled: () => cancelled,
+        },
+      );
       return { ok: true, message: `已通过 OAuth 登录 ${session.username ?? ''}`, data: session.username };
     } catch (error) {
       return { ok: false, message: error instanceof Error ? error.message : String(error) };
+    } finally {
+      activeOauthCancel = null;
     }
+  });
+
+  /** 用户点击「取消授权」：终止进行中的设备码轮询 */
+  ipcMain.handle('integration:oauthCancel', () => {
+    activeOauthCancel?.();
+    return { ok: true, message: '已请求取消授权。' };
   });
 
   ipcMain.handle(

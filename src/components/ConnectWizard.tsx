@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import {
   ArrowLeft,
   Check,
+  Copy,
   ExternalLink,
   GitBranch,
   KeyRound,
@@ -36,13 +37,19 @@ export default function ConnectWizard({ onClose, onCreated, onToast }: ConnectWi
   const [importRepo, setImportRepo] = useState('');
   const [ghStatus, setGhStatus] = useState<{ installed: boolean; loggedIn: boolean } | null>(null);
   const [showAdvanced, setShowAdvanced] = useState(false);
+  /** 设备码授权：外部浏览器模式下展示给用户的大号验证码 */
+  const [userCode, setUserCode] = useState<{ userCode: string; verificationUri: string } | null>(null);
 
   useEffect(() => {
     void window.api.providers().then((result) => {
       if (result.ok && result.data) setProviders(result.data);
     });
-    const off = window.api.onOAuthProgress((message) => setProgress(message));
-    return off;
+    const offProgress = window.api.onOAuthProgress((message) => setProgress(message));
+    const offCode = window.api.onOAuthUserCode((info) => setUserCode(info));
+    return () => {
+      offProgress();
+      offCode();
+    };
   }, []);
 
   const provider = providers.find((item) => item.id === providerId);
@@ -56,6 +63,7 @@ export default function ConnectWizard({ onClose, onCreated, onToast }: ConnectWi
     // 预填内置公开 Client ID（官方 CLI），用户保存过的值优先
     setClientId(config?.defaultClientId ?? '');
     setProgress('');
+    setUserCode(null);
     setShowAdvanced(false);
     if (id === 'github') {
       void window.api.ghDetect().then((result) => {
@@ -76,19 +84,35 @@ export default function ConnectWizard({ onClose, onCreated, onToast }: ConnectWi
       return;
     }
     setBusy(true);
-    setProgress('正在发起授权…');
+    setUserCode(null);
+    setProgress('正在请求设备验证码…');
     try {
       await window.api.saveClientId(providerId, clientId);
       const result = await window.api.oauthLogin(providerId, clientId);
       if (result.ok) {
         onToast('ok', result.message);
+        setUserCode(null);
         setStep('form');
       } else {
-        onToast('err', result.message);
+        onToast(result.message.includes('取消') ? 'info' : 'err', result.message);
         setProgress('');
       }
     } finally {
       setBusy(false);
+    }
+  };
+
+  const doCancelOAuth = async () => {
+    await window.api.oauthCancel();
+  };
+
+  const copyUserCode = async () => {
+    if (!userCode) return;
+    try {
+      await navigator.clipboard.writeText(userCode.userCode);
+      onToast('ok', '验证码已复制');
+    } catch {
+      onToast('err', '复制失败，请手动选择复制');
     }
   };
 
@@ -194,10 +218,10 @@ export default function ConnectWizard({ onClose, onCreated, onToast }: ConnectWi
                   onClick={() => setAuthType('oauth')}
                 >
                   <ShieldCheck size={20} />
-                  <strong>OAuth 弹窗授权</strong>
+                  <strong>OAuth 浏览器授权</strong>
                   <span>
                     {canOAuth
-                      ? '弹窗登录并授权，自动创建私有仓库'
+                      ? '调用系统默认浏览器登录（可复用已登录账号），授权后自动创建私有仓库'
                       : `${provider.label} 不支持 OAuth 自动创建仓库`}
                   </span>
                 </button>
@@ -219,7 +243,7 @@ export default function ConnectWizard({ onClose, onCreated, onToast }: ConnectWi
                     <p>
                       <Check size={13} /> <strong>无需注册应用</strong>
                       ：已内置{provider.clientIdSource ? `「${provider.clientIdSource}」` : '公开 Client ID'}
-                      ，直接点下方按钮，在弹窗中输入验证码完成授权即可。
+                      ，点下方按钮会在你的默认浏览器中打开授权页（浏览器里已登录的账号可直接使用），输入验证码即可。
                     </p>
                     {providerId === 'github' && ghStatus?.installed && ghStatus.loggedIn && (
                       <button className="btn btn--outline" onClick={() => void doGhLogin()} disabled={busy}>
@@ -233,10 +257,40 @@ export default function ConnectWizard({ onClose, onCreated, onToast }: ConnectWi
                       </p>
                     )}
                   </div>
-                  <button className="btn btn--primary" onClick={() => void doOAuth()} disabled={busy}>
-                    {busy ? <Loader2 size={15} className="spin" /> : <ShieldCheck size={15} />}
-                    {busy ? '等待授权…' : '打开授权弹窗'}
-                  </button>
+                  {!busy && (
+                    <button className="btn btn--primary" onClick={() => void doOAuth()}>
+                      <ShieldCheck size={15} />
+                      打开浏览器完成授权
+                    </button>
+                  )}
+
+                  {busy && userCode && (
+                    <div className="oauth-code-box">
+                      <span className="oauth-code-box__label">第 1 步：在浏览器授权页输入这个验证码</span>
+                      <div className="oauth-code-box__code">{userCode.userCode}</div>
+                      <div className="oauth-code-box__actions">
+                        <button className="btn btn--outline btn--small" onClick={() => void copyUserCode()}>
+                          <Copy size={13} /> 复制验证码
+                        </button>
+                        <button
+                          className="btn btn--outline btn--small"
+                          onClick={() => void window.api.openExternal(userCode.verificationUri)}
+                        >
+                          <ExternalLink size={13} /> 手动打开授权页
+                        </button>
+                      </div>
+                      <p className="permission-hint">
+                        已使用你的系统默认浏览器打开授权页（可直接使用浏览器中已登录的账号）；授权完成后这里会自动进入下一步。
+                      </p>
+                    </div>
+                  )}
+
+                  {busy && (
+                    <button className="btn btn--outline" onClick={() => void doCancelOAuth()}>
+                      <X size={14} /> 取消授权
+                    </button>
+                  )}
+
                   {progress && <div className="auth-progress">{progress}</div>}
                   <button className="toggle-advanced" onClick={() => setShowAdvanced((value) => !value)}>
                     {showAdvanced ? '收起高级选项' : '使用自己注册的 OAuth 应用（高级）'}

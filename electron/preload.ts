@@ -28,6 +28,7 @@ const api: Api = {
   getClientId: (provider) => ipcRenderer.invoke('integration:getClientId', provider),
   saveClientId: (provider, clientId) => ipcRenderer.invoke('integration:saveClientId', provider, clientId),
   oauthLogin: (provider, clientId) => ipcRenderer.invoke('integration:oauthLogin', provider, clientId),
+  oauthCancel: () => ipcRenderer.invoke('integration:oauthCancel'),
   patLogin: (provider, token, authType) =>
     ipcRenderer.invoke('integration:patLogin', provider, token, authType),
   hasSession: (provider) => ipcRenderer.invoke('integration:hasSession', provider),
@@ -48,6 +49,11 @@ const api: Api = {
     const listener = (_event: unknown, message: string) => callback(message);
     ipcRenderer.on('integration:oauthProgress', listener);
     return () => ipcRenderer.removeListener('integration:oauthProgress', listener);
+  },
+  onOAuthUserCode: (callback) => {
+    const listener = (_event: unknown, info: { userCode: string; verificationUri: string }) => callback(info);
+    ipcRenderer.on('integration:oauthUserCode', listener);
+    return () => ipcRenderer.removeListener('integration:oauthUserCode', listener);
   },
 };
 

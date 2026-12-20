@@ -106,6 +106,10 @@ export interface Api {
   getClientId: (provider: ProviderId) => Promise<IntegrationResult<string>>;
   saveClientId: (provider: ProviderId, clientId: string) => Promise<IntegrationResult>;
   oauthLogin: (provider: ProviderId, clientId: string) => Promise<IntegrationResult<string>>;
+  /** 取消进行中的 OAuth 设备码授权 */
+  oauthCancel: () => Promise<IntegrationResult>;
+  /** OAuth 授权拿到设备验证码后回调（外部浏览器授权模式） */
+  onOAuthUserCode: (callback: (info: { userCode: string; verificationUri: string }) => void) => () => void;
   patLogin: (provider: ProviderId, token: string, authType: AuthType) => Promise<IntegrationResult<string>>;
   hasSession: (provider: ProviderId) => Promise<IntegrationResult<boolean>>;
   createGroup: (input: CreateGroupInput) => Promise<IntegrationResult<{ id: string; name: string; repoFullName: string }>>;
