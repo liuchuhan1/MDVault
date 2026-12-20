@@ -1,0 +1,67 @@
+name: Build (macOS / Linux)
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write # 打 tag 构建时创建 Release 需要
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            platform: macos
+            args: --mac --x64 --arm64
+          - os: ubuntu-latest
+            platform: linux
+            args: --linux
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      # package.json 的 build.electronDist 指向本地已下载的 Electron（Windows 本地打包绕代理用）。
+      # CI 直连 GitHub 网络，必须删掉它，否则 --arm64 等非本机架构的 Electron 无法下载。
+      - name: Remove local electronDist override
+        run: node -e "const fs=require('fs');const p=JSON.parse(fs.readFileSync('package.json','utf8'));delete p.build.electronDist;fs.writeFileSync('package.json',JSON.stringify(p,null,2));"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build renderer & main
+        run: npm run build
+
+      - name: Package ${{ matrix.platform }}
+        run: npx electron-builder ${{ matrix.args }} --config.directories.output=release_ci
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: MDVault-${{ matrix.platform }}
+          path: |
+            release_ci/*.dmg
+            release_ci/*.zip
+            release_ci/*.AppImage
+          if-no-files-found: error
+          retention-days: 14
+
+      # 仅在打 tag（v*）时自动发布到 GitHub Release；平时 push 只产出可下载的 artifacts
+      - name: Upload to Release (tag builds only)
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            release_ci/*.dmg
+            release_ci/*.zip
+            release_ci/*.AppImage
