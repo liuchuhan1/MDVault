@@ -1,4 +1,4 @@
-name: Build (macOS / Linux)
+name: Build (macOS / Linux / Windows)
 
 on:
   push:
@@ -21,6 +21,9 @@ jobs:
           - os: ubuntu-latest
             platform: linux
             args: --linux
+          - os: windows-latest
+            platform: win
+            args: --win
     runs-on: ${{ matrix.os }}
 
     steps:
@@ -56,6 +59,7 @@ jobs:
             release_ci/*.dmg
             release_ci/*.zip
             release_ci/*.AppImage
+            release_ci/*.exe
           if-no-files-found: error
           retention-days: 14
 
@@ -68,3 +72,4 @@ jobs:
             release_ci/*.dmg
             release_ci/*.zip
             release_ci/*.AppImage
+            release_ci/*.exe
