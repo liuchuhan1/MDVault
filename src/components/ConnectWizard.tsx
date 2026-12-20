@@ -9,11 +9,12 @@ import {
   Loader2,
   Lock,
   Plus,
+  RefreshCw,
   ShieldCheck,
   Terminal,
   X,
 } from 'lucide-react';
-import type { AuthType, ProviderConfig, ProviderId } from '../../types/integration';
+import type { AuthType, MarkedRepoInfo, ProviderConfig, ProviderId } from '../../types/integration';
 
 interface ConnectWizardProps {
   onClose: () => void;
@@ -21,7 +22,7 @@ interface ConnectWizardProps {
   onToast: (kind: 'ok' | 'err' | 'info', text: string) => void;
 }
 
-type Step = 'platform' | 'auth' | 'form';
+type Step = 'platform' | 'auth' | 'scan' | 'form';
 
 export default function ConnectWizard({ onClose, onCreated, onToast }: ConnectWizardProps) {
   const [providers, setProviders] = useState<ProviderConfig[]>([]);
@@ -39,6 +40,17 @@ export default function ConnectWizard({ onClose, onCreated, onToast }: ConnectWi
   const [showAdvanced, setShowAdvanced] = useState(false);
   /** 设备码授权：外部浏览器模式下展示给用户的大号验证码 */
   const [userCode, setUserCode] = useState<{ userCode: string; verificationUri: string } | null>(null);
+  /** 授权后扫描账号私有仓库中的 MDVault 专属仓库 */
+  const [scanState, setScanState] = useState<{ loading: boolean; error: string; repos: MarkedRepoInfo[] }>({
+    loading: false,
+    error: '',
+    repos: [],
+  });
+  const [selectedRepos, setSelectedRepos] = useState<Set<string>>(new Set());
+  const [newRepoName, setNewRepoName] = useState('');
+  const [importing, setImporting] = useState(false);
+  const [creating, setCreating] = useState(false);
+  const [importNote, setImportNote] = useState('');
 
   useEffect(() => {
     void window.api.providers().then((result) => {
@@ -78,6 +90,72 @@ export default function ConnectWizard({ onClose, onCreated, onToast }: ConnectWi
     setStep('auth');
   };
 
+  /** 授权成功后扫描账号下带 MDVault 标记的私有仓库 */
+  const startScan = async () => {
+    setScanState({ loading: true, error: '', repos: [] });
+    setSelectedRepos(new Set());
+    setNewRepoName('');
+    try {
+      const result = await window.api.scanMarkedGroups(providerId, authType);
+      if (result.ok && result.data) {
+        setScanState({ loading: false, error: '', repos: result.data });
+        setSelectedRepos(new Set(result.data.map((item) => item.repoFullName)));
+      } else {
+        setScanState({ loading: false, error: result.message || '扫描失败', repos: [] });
+      }
+    } catch (error) {
+      setScanState({ loading: false, error: error instanceof Error ? error.message : String(error), repos: [] });
+    }
+  };
+
+  /** 勾选确认后逐个导入同步为分组 */
+  const importSelected = async () => {
+    const targets = scanState.repos.filter((item) => selectedRepos.has(item.repoFullName));
+    if (!targets.length) {
+      onToast('info', '请先勾选要同步的仓库');
+      return;
+    }
+    setImporting(true);
+    try {
+      const failed: string[] = [];
+      for (let index = 0; index < targets.length; index += 1) {
+        const target = targets[index];
+        setImportNote(`正在同步 ${target.repoFullName}（${index + 1}/${targets.length}）…`);
+        const result = await window.api.importGroup({
+          provider: providerId,
+          repoFullName: target.repoFullName,
+          authType,
+        });
+        if (!result.ok) failed.push(`${target.repoFullName}：${result.message}`);
+      }
+      if (!failed.length) {
+        onCreated({ ok: true, message: `已同步 ${targets.length} 个分组。` });
+      } else {
+        onToast('err', `部分仓库同步失败：${failed.join('；')}`);
+      }
+    } finally {
+      setImporting(false);
+      setImportNote('');
+    }
+  };
+
+  /** 从扫描页直接新建分组仓库；名称不填默认「工作笔记」 */
+  const createFromScan = async () => {
+    setCreating(true);
+    try {
+      const result = await window.api.createGroup({
+        provider: providerId,
+        groupName: newRepoName.trim() || '工作笔记',
+        repoName: '',
+        description: '',
+        authType,
+      });
+      onCreated(result);
+    } finally {
+      setCreating(false);
+    }
+  };
+
   const doOAuth = async () => {
     if (!clientId.trim() && !provider?.defaultClientId) {
       onToast('err', '请先填写 OAuth Client ID（该平台无内置 ID）：需在平台注册 OAuth 应用后获得。');
@@ -92,7 +170,8 @@ export default function ConnectWizard({ onClose, onCreated, onToast }: ConnectWi
       if (result.ok) {
         onToast('ok', result.message);
         setUserCode(null);
-        setStep('form');
+        void startScan();
+        setStep('scan');
       } else {
         onToast(result.message.includes('取消') ? 'info' : 'err', result.message);
         setProgress('');
@@ -122,7 +201,8 @@ export default function ConnectWizard({ onClose, onCreated, onToast }: ConnectWi
       const result = await window.api.ghLogin(providerId);
       if (result.ok) {
         onToast('ok', result.message);
-        setStep('form');
+        void startScan();
+        setStep('scan');
       } else {
         onToast('err', result.message);
       }
@@ -137,7 +217,8 @@ export default function ConnectWizard({ onClose, onCreated, onToast }: ConnectWi
       const result = await window.api.patLogin(providerId, token, 'pat');
       if (result.ok) {
         onToast('ok', result.message);
-        setStep('form');
+        void startScan();
+        setStep('scan');
       } else {
         onToast('err', result.message);
       }
@@ -153,7 +234,7 @@ export default function ConnectWizard({ onClose, onCreated, onToast }: ConnectWi
         mode === 'create'
           ? await window.api.createGroup({
               provider: providerId,
-              groupName,
+              groupName: groupName.trim() || '工作笔记',
               // 仓库名与描述留空：由后端根据分组名自动生成
               repoName: '',
               description: '',
@@ -182,7 +263,7 @@ export default function ConnectWizard({ onClose, onCreated, onToast }: ConnectWi
         <div className="wizard-steps">
           <span className={step === 'platform' ? 'active' : ''}>1 平台</span>
           <span className={step === 'auth' ? 'active' : ''}>2 授权</span>
-          <span className={step === 'form' ? 'active' : ''}>3 分组</span>
+          <span className={step === 'scan' || step === 'form' ? 'active' : ''}>3 分组</span>
         </div>
 
         <div className="modal__body">
@@ -354,6 +435,92 @@ export default function ConnectWizard({ onClose, onCreated, onToast }: ConnectWi
             </div>
           )}
 
+          {step === 'scan' && (
+            <div className="wizard-form">
+              <button className="back-link" onClick={() => setStep('auth')}>
+                <ArrowLeft size={14} /> 更换授权方式
+              </button>
+
+              <h3>选择要同步的专属仓库</h3>
+
+              {scanState.loading && (
+                <div className="scan-status">
+                  <Loader2 size={15} className="spin" /> 正在扫描账号下的私有仓库…
+                </div>
+              )}
+
+              {!scanState.loading && scanState.error && (
+                <div className="scan-status">
+                  <span className="scan-status__err">扫描失败：{scanState.error}</span>
+                  <button className="btn btn--outline btn--small" onClick={() => void startScan()}>
+                    <RefreshCw size={13} /> 重试
+                  </button>
+                </div>
+              )}
+
+              {!scanState.loading && !scanState.error && scanState.repos.length > 0 && (
+                <>
+                  <div className="scan-list">
+                    {scanState.repos.map((repo) => (
+                      <label key={repo.repoFullName} className="scan-item">
+                        <input
+                          type="checkbox"
+                          checked={selectedRepos.has(repo.repoFullName)}
+                          onChange={(event) => {
+                            const next = new Set(selectedRepos);
+                            if (event.target.checked) next.add(repo.repoFullName);
+                            else next.delete(repo.repoFullName);
+                            setSelectedRepos(next);
+                          }}
+                        />
+                        <span className="scan-item__name">
+                          {repo.groupName ?? repo.repoFullName.split('/')[1]}
+                        </span>
+                        <span className="scan-item__repo">{repo.repoFullName}</span>
+                      </label>
+                    ))}
+                  </div>
+                  <button
+                    className="btn btn--primary btn--block"
+                    onClick={() => void importSelected()}
+                    disabled={importing || creating || selectedRepos.size === 0}
+                  >
+                    {importing ? <Loader2 size={15} className="spin" /> : <GitBranch size={15} />}
+                    {importing ? importNote || '同步中…' : `确定并同步分组（${selectedRepos.size}）`}
+                  </button>
+                  {importing && <div className="auth-progress">{importNote}</div>}
+                </>
+              )}
+
+              {!scanState.loading && !scanState.error && scanState.repos.length === 0 && (
+                <div className="wizard-note">
+                  <Check size={13} /> 账号下未发现带 MDVault 标记的私有仓库，需要新建一个分组仓库才能开始同步。
+                </div>
+              )}
+
+              <div className="scan-divider">或新建分组仓库{scanState.repos.length > 0 ? '（可选）' : ''}</div>
+              <label className="field-label">分组名称</label>
+              <input
+                className="input"
+                value={newRepoName}
+                onChange={(event) => setNewRepoName(event.target.value)}
+                placeholder="不填则默认为「工作笔记」"
+              />
+              <button
+                className={`btn btn--block ${scanState.repos.length === 0 ? 'btn--primary' : 'btn--outline'}`}
+                onClick={() => void createFromScan()}
+                disabled={importing || creating}
+              >
+                {creating ? <Loader2 size={15} className="spin" /> : <Plus size={15} />}
+                {creating ? '正在自动创建私有仓库…' : '新建仓库分组'}
+              </button>
+
+              <button className="toggle-advanced" onClick={() => setStep('form')}>
+                高级：手动填写仓库名新建 / 按 owner/repo 导入
+              </button>
+            </div>
+          )}
+
           {step === 'form' && (
             <div className="wizard-form">
               <button className="back-link" onClick={() => setStep('auth')}>
@@ -367,7 +534,7 @@ export default function ConnectWizard({ onClose, onCreated, onToast }: ConnectWi
                     className="input"
                     value={groupName}
                     onChange={(event) => setGroupName(event.target.value)}
-                    placeholder="例如：工作笔记"
+                    placeholder="不填则默认为「工作笔记」"
                     autoFocus
                   />
                   <div className="wizard-note">
@@ -377,7 +544,7 @@ export default function ConnectWizard({ onClose, onCreated, onToast }: ConnectWi
                   <button
                     className="btn btn--primary btn--block"
                     onClick={() => void submit()}
-                    disabled={busy || !groupName.trim()}
+                    disabled={busy}
                   >
                     {busy ? <Loader2 size={15} className="spin" /> : <Plus size={15} />}
                     {busy ? '正在自动创建私有仓库…' : '一键创建私有仓库'}

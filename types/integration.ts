@@ -98,6 +98,13 @@ export interface CreateGroupInput {
   clientId?: string;
 }
 
+/** 扫描发现的带 MDVault 标记的私有仓库（供直接选择并同步为分组） */
+export interface MarkedRepoInfo {
+  repoFullName: string;
+  groupName?: string;
+  updatedAt?: string;
+}
+
 /** 平台用户（用于分享搜索） */
 export interface PlatformUser {
   id: string | number;

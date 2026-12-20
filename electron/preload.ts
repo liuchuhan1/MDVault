@@ -34,6 +34,7 @@ const api: Api = {
   hasSession: (provider) => ipcRenderer.invoke('integration:hasSession', provider),
   createGroup: (input) => ipcRenderer.invoke('integration:createGroup', input),
   importGroup: (input) => ipcRenderer.invoke('integration:importGroup', input),
+  scanMarkedGroups: (provider, authType) => ipcRenderer.invoke('integration:scanMarked', provider, authType),
   listGroups: () => ipcRenderer.invoke('integration:listGroups'),
   activateGroup: (groupId) => ipcRenderer.invoke('integration:activateGroup', groupId),
   renameGroup: (groupId, name) => ipcRenderer.invoke('integration:renameGroup', groupId, name),

@@ -7,7 +7,9 @@ import {
   ApiError,
   addCollaborator,
   createPrivateRepo,
+  fetchRepoMarker,
   listCollaborators,
+  listOwnedPrivateRepos,
   renameRepo,
   resolveCurrentUser,
   searchUsers,
@@ -33,6 +35,7 @@ import type {
   ErrorCode,
   GroupView,
   IntegrationResult,
+  MarkedRepoInfo,
   PlatformUser,
   ProviderId,
   RepoGroup,
@@ -122,6 +125,40 @@ export async function listGroups(): Promise<IntegrationResult<GroupView[]>> {
 }
 
 /**
+ * 扫描当前账号拥有的私有仓库，找出带 MDVault 标记的仓库供直接同步为分组。
+ * 每个仓库并行读取 .mdvault.json 标记，无标记或标记异常的仓库被忽略。
+ */
+export async function scanMarkedGroups(
+  provider: ProviderId,
+  authType: AuthType,
+): Promise<IntegrationResult<MarkedRepoInfo[]>> {
+  try {
+    const token = await resolveToken(provider, authType);
+    const repos = await listOwnedPrivateRepos(provider, token);
+    const checks = await Promise.all(
+      repos.map(async (repo): Promise<MarkedRepoInfo | null> => {
+        try {
+          const marker = await fetchRepoMarker(provider, token, repo.fullName, repo.defaultBranch);
+          if (!marker || validateMarker(marker).kind !== 'valid') return null;
+          return {
+            repoFullName: repo.fullName,
+            groupName: typeof marker.groupName === 'string' ? marker.groupName : undefined,
+            updatedAt: repo.updatedAt,
+          };
+        } catch {
+          return null;
+        }
+      }),
+    );
+    const marked = checks.filter((item): item is MarkedRepoInfo => item !== null);
+    marked.sort((a, b) => (a.groupName ?? a.repoFullName).localeCompare(b.groupName ?? b.repoFullName));
+    return { ok: true, message: `扫描完成：发现 ${marked.length} 个 MDVault 专属仓库`, data: marked };
+  } catch (error) {
+    return toResult(error);
+  }
+}
+
+/**
  * 创建分组：校验 → 授权 → 创建私有仓库 → 初始化本地仓库并写入标记 → 保存配置。
  * 任何一步失败都不会把半成品分组写入配置。
  */
@@ -130,13 +167,18 @@ export async function createGroup(input: CreateGroupInput): Promise<IntegrationR
     const config = getConfig();
     const provider = getProvider(input.provider);
 
-    const groupName = normalizeGroupName(input.groupName);
-    if (!groupName) fail('INVALID_NAME', '分组名称不能为空、不能超过 50 字，且不能包含 \\ / : * ? " < > | 等字符。');
-    if (isDuplicateName(config.groups, groupName)) {
-      fail('DUPLICATE_GROUP', `已存在名为「${groupName}」的分组，请换一个名称。`);
+    // 名称留空时默认「工作笔记」（重名自动追加序号）；显式填名仍走严格重名校验
+    const requested = normalizeGroupName(input.groupName);
+    let groupName: string;
+    if (requested) {
+      if (isDuplicateName(config.groups, requested)) {
+        fail('DUPLICATE_GROUP', `已存在名为「${requested}」的分组，请换一个名称。`);
+      }
+      groupName = requested;
+    } else {
+      groupName = uniqueGroupName(config.groups, '工作笔记');
     }
-
-    const repoName = toRepoName(input.repoName || input.groupName);
+    const repoName = toRepoName(input.repoName || groupName);
     if (!repoName) fail('INVALID_NAME', '仓库名称不合法，请使用字母、数字、点、下划线或连字符。');
 
     if (input.authType === 'oauth' && !provider.capabilities.oauthCreateRepo) {

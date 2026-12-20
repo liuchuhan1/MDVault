@@ -15,6 +15,7 @@ import {
   removeGroup,
   renameGroup,
   renameGroupRepo,
+  scanMarkedGroups,
   shareGroup,
 } from './manager.ts';
 import type {
@@ -133,6 +134,9 @@ export function registerIntegrationIpc(): void {
   );
   ipcMain.handle('integration:renameGroupRepo', async (_event, groupId: string, repoName: string) =>
     renameGroupRepo(groupId, repoName),
+  );
+  ipcMain.handle('integration:scanMarked', async (_event, provider: ProviderId, authType: AuthType) =>
+    scanMarkedGroups(provider, authType),
   );
   ipcMain.handle('integration:removeGroup', async (_event, groupId: string) => removeGroup(groupId));
 

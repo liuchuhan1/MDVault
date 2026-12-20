@@ -1,6 +1,6 @@
 # MDVault
 
-[![Release](https://img.shields.io/badge/release-v1.0.3-blue)](https://github.com/liuchuhan1/MDVault/releases/tag/v1.0.3)
+[![Release](https://img.shields.io/badge/release-v1.0.4-blue)](https://github.com/liuchuhan1/MDVault/releases/tag/v1.0.4)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey)](https://github.com/liuchuhan1/MDVault)
 
@@ -8,31 +8,31 @@
 
 ## 下载
 
-所有平台的安装包都在 [Releases v1.0.3](https://github.com/liuchuhan1/MDVault/releases/tag/v1.0.3) 附件中（无需登录）：
+所有平台的安装包都在 [Releases v1.0.4](https://github.com/liuchuhan1/MDVault/releases/tag/v1.0.4) 附件中（无需登录）：
 
 **Windows**
 
 | 版本 | 下载 |
 | --- | --- |
-| 安装包 | [MDVault Setup 1.0.3.exe](https://github.com/liuchuhan1/MDVault/releases/download/v1.0.3/MDVault.Setup.1.0.3.exe) |
-| 便携版（免安装） | [MDVault 1.0.3.exe](https://github.com/liuchuhan1/MDVault/releases/download/v1.0.3/MDVault.1.0.3.exe) |
+| 安装包 | [MDVault Setup 1.0.4.exe](https://github.com/liuchuhan1/MDVault/releases/download/v1.0.4/MDVault.Setup.1.0.4.exe) |
+| 便携版（免安装） | [MDVault 1.0.4.exe](https://github.com/liuchuhan1/MDVault/releases/download/v1.0.4/MDVault.1.0.4.exe) |
 
 **macOS**（Intel 芯片选 x64 版，M1/M2/M3 及更新芯片选 arm64 版；应用未做 Apple 公证，首次打开若被 Gatekeeper 拦截，请右键「打开」或在「系统设置 → 隐私与安全性」中放行）
 
 | 版本 | 下载 |
 | --- | --- |
-| Apple Silicon（arm64） | [MDVault-1.0.3-arm64.dmg](https://github.com/liuchuhan1/MDVault/releases/download/v1.0.3/MDVault-1.0.3-arm64.dmg) |
-| Intel（x64） | [MDVault-1.0.3.dmg](https://github.com/liuchuhan1/MDVault/releases/download/v1.0.3/MDVault-1.0.3.dmg) |
-| Apple Silicon zip | [MDVault-1.0.3-arm64-mac.zip](https://github.com/liuchuhan1/MDVault/releases/download/v1.0.3/MDVault-1.0.3-arm64-mac.zip) |
-| Intel zip | [MDVault-1.0.3-mac.zip](https://github.com/liuchuhan1/MDVault/releases/download/v1.0.3/MDVault-1.0.3-mac.zip) |
+| Apple Silicon（arm64） | [MDVault-1.0.4-arm64.dmg](https://github.com/liuchuhan1/MDVault/releases/download/v1.0.4/MDVault-1.0.4-arm64.dmg) |
+| Intel（x64） | [MDVault-1.0.4.dmg](https://github.com/liuchuhan1/MDVault/releases/download/v1.0.4/MDVault-1.0.4.dmg) |
+| Apple Silicon zip | [MDVault-1.0.4-arm64-mac.zip](https://github.com/liuchuhan1/MDVault/releases/download/v1.0.4/MDVault-1.0.4-arm64-mac.zip) |
+| Intel zip | [MDVault-1.0.4-mac.zip](https://github.com/liuchuhan1/MDVault/releases/download/v1.0.4/MDVault-1.0.4-mac.zip) |
 
 **Linux**
 
 | 版本 | 下载 |
 | --- | --- |
-| AppImage（x64） | [MDVault-1.0.3.AppImage](https://github.com/liuchuhan1/MDVault/releases/download/v1.0.3/MDVault-1.0.3.AppImage) |
+| AppImage（x64） | [MDVault-1.0.4.AppImage](https://github.com/liuchuhan1/MDVault/releases/download/v1.0.4/MDVault-1.0.4.AppImage) |
 
-> AppImage 首次运行：`chmod +x MDVault-1.0.3.AppImage && ./MDVault-1.0.3.AppImage`（或安装后通过桌面入口启动）。
+> AppImage 首次运行：`chmod +x MDVault-1.0.4.AppImage && ./MDVault-1.0.4.AppImage`（或安装后通过桌面入口启动）。
 
 ## 功能
 
@@ -46,6 +46,7 @@
 - **编辑器工具栏**：标题 H1–H3、粗体、斜体、删除线、行内代码、代码块、引用、无序/有序/任务列表、表格、链接、图片、分割线、行内公式与公式块、常用表情、撤销/重做，一键插入 Markdown 语法。
 - **多仓库分组**：每个笔记分组对应一个专用私有仓库，可在软件内创建、命名、重命名、切换与移除。
 - **OAuth / API Key 授权**：OAuth 登录调用**系统默认浏览器**（设备码流程）完成授权——浏览器里已登录的账号可直接使用，不用在内置窗口重复登录，**无需注册任何 OAuth 应用**（内置 GitHub CLI / GitLab CLI 官方公开 Client ID，开箱即用）；平台不支持自动创建时（Gitee），弹窗引导配置 API Key 作为替代（PAT 同样无需注册应用）。
+- **授权后自动扫描**：登录后自动扫描账号全部私有仓库并列出已有的 MDVault 专属仓库，勾选即可直接同步为分组；新建仓库分组仅作为可选按钮，账号下没有任何专属仓库时才必须新建（名称留空默认「工作笔记」）。
 - **统一仓库标记**：仓库内写入 `.mdvault.json` 标记文件，软件据此识别专用仓库，拒绝接管普通仓库或重复标记。
 - **分组分享**：搜索平台用户并添加为协作者，支持只读 / 可编辑权限。
 - **三种视图**：编辑 / 分屏 / 预览，输入后自动保存（700ms 防抖）。

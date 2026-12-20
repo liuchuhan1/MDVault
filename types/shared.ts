@@ -71,6 +71,7 @@ import type {
   CreateGroupInput,
   GroupView,
   IntegrationResult,
+  MarkedRepoInfo,
   PlatformUser,
   ProviderConfig,
   ProviderId,
@@ -113,6 +114,8 @@ export interface Api {
   patLogin: (provider: ProviderId, token: string, authType: AuthType) => Promise<IntegrationResult<string>>;
   hasSession: (provider: ProviderId) => Promise<IntegrationResult<boolean>>;
   createGroup: (input: CreateGroupInput) => Promise<IntegrationResult<{ id: string; name: string; repoFullName: string }>>;
+  /** 扫描当前账号私有仓库中带 MDVault 标记的仓库，供直接选择并同步为分组 */
+  scanMarkedGroups: (provider: ProviderId, authType: AuthType) => Promise<IntegrationResult<MarkedRepoInfo[]>>;
   importGroup: (
     input: { provider: ProviderId; repoFullName: string; authType: AuthType; token?: string },
   ) => Promise<IntegrationResult<{ id: string; name: string; repoFullName: string }>>;

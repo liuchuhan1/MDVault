@@ -1,5 +1,6 @@
 import { net } from 'electron';
-import { classifyHttpError, repoUpdateMethod } from './core.ts';
+import { classifyHttpError, parseMarker, repoUpdateMethod } from './core.ts';
+import type { MarkerLike } from './core.ts';
 import { getProvider } from './providers.ts';
 import type { Collaborator, ErrorCode, PlatformUser, ProviderId } from '../../types/integration';
 
@@ -90,6 +91,99 @@ export async function resolveCurrentUser(
     name: typeof data.name === 'string' ? data.name : undefined,
     avatarUrl: typeof data.avatar_url === 'string' ? data.avatar_url : undefined,
   };
+}
+
+/** 仓库摘要（扫描用） */
+export interface RepoSummary {
+  fullName: string;
+  defaultBranch: string;
+  updatedAt: string;
+}
+
+/** 列出当前账号拥有的私有仓库（单页 100 个，足够个人笔记库使用） */
+export async function listOwnedPrivateRepos(
+  provider: ProviderId,
+  token: string,
+): Promise<RepoSummary[]> {
+  switch (provider) {
+    case 'github': {
+      const data = await apiRequest<Record<string, unknown>[]>(provider, token, '/user/repos', {
+        query: { visibility: 'private', affiliation: 'owner', per_page: '100', sort: 'updated' },
+      });
+      return (Array.isArray(data) ? data : [])
+        .map((repo) => ({
+          fullName: String(repo.full_name ?? ''),
+          defaultBranch: String(repo.default_branch ?? 'main'),
+          updatedAt: String(repo.updated_at ?? ''),
+        }))
+        .filter((repo) => repo.fullName);
+    }
+    case 'gitlab': {
+      const data = await apiRequest<Record<string, unknown>[]>(provider, token, '/projects', {
+        query: { owned: 'true', visibility: 'private', per_page: '100', order_by: 'last_activity_at' },
+      });
+      return (Array.isArray(data) ? data : [])
+        .map((repo) => ({
+          fullName: String(repo.path_with_namespace ?? ''),
+          defaultBranch: String(repo.default_branch ?? 'main'),
+          updatedAt: String(repo.last_activity_at ?? ''),
+        }))
+        .filter((repo) => repo.fullName);
+    }
+    case 'gitee': {
+      const data = await apiRequest<Record<string, unknown>[]>(provider, token, '/user/repos', {
+        query: { visibility: 'private', affiliation: 'owner', per_page: '100', sort: 'updated' },
+      });
+      return (Array.isArray(data) ? data : [])
+        .map((repo) => ({
+          fullName: String(repo.full_name ?? ''),
+          defaultBranch: String(repo.default_branch ?? 'master'),
+          updatedAt: String(repo.updated_at ?? ''),
+        }))
+        .filter((repo) => repo.fullName);
+    }
+  }
+}
+
+/** 读取仓库根目录的 .mdvault.json 标记；仓库无标记（404）或内容异常时返回 null */
+export async function fetchRepoMarker(
+  provider: ProviderId,
+  token: string,
+  fullName: string,
+  ref: string,
+): Promise<MarkerLike | null> {
+  try {
+    switch (provider) {
+      case 'github':
+      case 'gitee': {
+        const data = await apiRequest<Record<string, unknown>>(
+          provider,
+          token,
+          `/repos/${fullName}/contents/.mdvault.json`,
+          { query: { ref } },
+        );
+        const content = String(data.content ?? '');
+        if (!content) return null;
+        const encoding = String(data.encoding ?? 'base64');
+        const text = encoding === 'base64' ? Buffer.from(content, 'base64').toString('utf-8') : content;
+        return parseMarker(text);
+      }
+      case 'gitlab': {
+        const project = encodeURIComponent(fullName);
+        const filePath = encodeURIComponent('.mdvault.json');
+        const data = await apiRequest<unknown>(
+          provider,
+          token,
+          `/projects/${project}/repository/files/${filePath}/raw`,
+          { query: { ref } },
+        );
+        // apiRequest 会 JSON.parse 原始响应：标记文件本身就是 JSON，正常返回对象
+        return typeof data === 'object' && data !== null ? (data as MarkerLike) : null;
+      }
+    }
+  } catch {
+    return null; // 无标记或读取失败 → 视为非 MDVault 仓库
+  }
 }
 
 /** 创建私有仓库，返回仓库全名与网页地址 */
