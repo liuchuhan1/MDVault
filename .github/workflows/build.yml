@@ -44,6 +44,9 @@ jobs:
 
       - name: Package ${{ matrix.platform }}
         run: npx electron-builder ${{ matrix.args }} --config.directories.output=release_ci
+        env:
+          # electron-builder 在 CI 中下载 AppImage/打包工具时需要
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
