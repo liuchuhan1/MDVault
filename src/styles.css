@@ -16,6 +16,19 @@
   --ok: #2f9e63;
   --warning: #e0a020;
   --code-bg: #f6f8fa;
+  /* 代码高亮 token 配色（亮色，GitHub Light 风格） */
+  --hl-comment: #6e7781;
+  --hl-keyword: #cf222e;
+  --hl-string: #0a3069;
+  --hl-number: #0550ae;
+  --hl-func: #8250df;
+  --hl-tag: #116329;
+  --hl-attr: #0550ae;
+  --hl-type: #953800;
+  --hl-meta: #57606a;
+  --hl-operator: #0550ae;
+  --hl-diff-add: #dafbe1;
+  --hl-diff-del: #ffebe9;
   --shadow: 0 12px 36px rgba(15, 23, 42, 0.18);
   color-scheme: light;
 }
@@ -38,6 +51,19 @@
   --ok: #56c88a;
   --warning: #f0bd55;
   --code-bg: #252a31;
+  /* 代码高亮 token 配色（暗色，GitHub Dark 风格） */
+  --hl-comment: #8b949e;
+  --hl-keyword: #ff7b72;
+  --hl-string: #a5d6ff;
+  --hl-number: #79c0ff;
+  --hl-func: #d2a8ff;
+  --hl-tag: #7ee787;
+  --hl-attr: #79c0ff;
+  --hl-type: #ffa657;
+  --hl-meta: #8b949e;
+  --hl-operator: #ff7b72;
+  --hl-diff-add: #0d6d3d;
+  --hl-diff-del: #9e2f2f;
   --shadow: 0 12px 36px rgba(0, 0, 0, 0.45);
   color-scheme: dark;
 }
@@ -969,6 +995,86 @@ button {
   background: transparent;
   border: none;
   padding: 0;
+}
+
+/* ===== highlight.js 语法高亮 token 配色（跟随明暗主题变量） ===== */
+.hljs {
+  color: var(--text);
+  background: transparent;
+}
+.hljs-comment,
+.hljs-quote {
+  color: var(--hl-comment);
+  font-style: italic;
+}
+.hljs-keyword,
+.hljs-selector-tag,
+.hljs-literal,
+.hljs-doctag,
+.hljs-name,
+.hljs-strong {
+  color: var(--hl-keyword);
+  font-weight: 600;
+}
+.hljs-string,
+.hljs-regexp,
+.hljs-addition,
+.hljs-template-tag,
+.hljs-quote,
+.hljs-meta .hljs-string {
+  color: var(--hl-string);
+}
+.hljs-number,
+.hljs-symbol,
+.hljs-bullet,
+.hljs-link,
+.hljs-selector-id,
+.hljs-selector-class {
+  color: var(--hl-number);
+}
+.hljs-title,
+.hljs-title.function_,
+.hljs-title.class_,
+.hljs-section {
+  color: var(--hl-func);
+}
+.hljs-tag,
+.hljs-tag .hljs-name {
+  color: var(--hl-tag);
+}
+.hljs-attr,
+.hljs-attribute,
+.hljs-variable,
+.hljs-template-variable,
+.hljs-property,
+.hljs-params {
+  color: var(--hl-attr);
+}
+.hljs-built_in,
+.hljs-type,
+.hljs-class {
+  color: var(--hl-type);
+}
+.hljs-meta,
+.hljs-meta .hljs-keyword {
+  color: var(--hl-meta);
+}
+.hljs-operator,
+.hljs-punctuation,
+.hljs-char.escape_ {
+  color: var(--hl-operator);
+}
+.hljs-subst,
+.hljs-emphasis {
+  font-style: italic;
+  color: var(--text);
+}
+.hljs-addition {
+  background: var(--hl-diff-add);
+}
+.hljs-deletion {
+  color: var(--hl-keyword);
+  background: var(--hl-diff-del);
 }
 
 .mermaid-block {

@@ -10,6 +10,8 @@ export interface AppConfig {
   authorEmail: string;
   /** 启动时自动同步 */
   syncOnStartup: boolean;
+  /** 窗口关闭行为：ask=每次询问 tray=最小化到任务栏 exit=直接退出 */
+  closeBehavior: 'ask' | 'tray' | 'exit';
   /** 界面主题 */
   theme: 'light' | 'dark';
   /** 笔记分组（每个分组对应一个专用私有仓库） */

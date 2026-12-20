@@ -10,6 +10,7 @@ const DEFAULT_CONFIG: AppConfig = {
   authorName: 'MDVault',
   authorEmail: 'mdvault@local',
   syncOnStartup: false,
+  closeBehavior: 'ask',
   theme: 'light',
   groups: [],
   activeGroupId: null,

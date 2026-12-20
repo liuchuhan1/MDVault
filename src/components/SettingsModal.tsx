@@ -147,6 +147,29 @@ export default function SettingsModal({ config, gitStatus, onClose, onSave, onCo
                 </button>
               </div>
             </div>
+            <div className="setting-row setting-row--stack">
+              <label>点击关闭按钮时</label>
+              <div className="segmented segmented--small">
+                <button
+                  className={draft.closeBehavior === 'ask' ? 'active' : ''}
+                  onClick={() => update('closeBehavior', 'ask')}
+                >
+                  每次询问
+                </button>
+                <button
+                  className={draft.closeBehavior === 'tray' ? 'active' : ''}
+                  onClick={() => update('closeBehavior', 'tray')}
+                >
+                  最小化到任务栏
+                </button>
+                <button
+                  className={draft.closeBehavior === 'exit' ? 'active' : ''}
+                  onClick={() => update('closeBehavior', 'exit')}
+                >
+                  直接退出
+                </button>
+              </div>
+            </div>
           </section>
         </div>
 

@@ -1,10 +1,31 @@
 import MarkdownIt from 'markdown-it';
 import { full as emoji } from 'markdown-it-emoji';
 import { katex } from '@mdit/plugin-katex';
+import hljs from 'highlight.js/lib/common';
+import dockerfile from 'highlight.js/lib/languages/dockerfile';
 import mermaid from 'mermaid';
 import 'katex/dist/katex.min.css';
 
+// common 子集不含 dockerfile，单独注册
+hljs.registerLanguage('dockerfile', dockerfile);
+
 const escapeHtml = MarkdownIt().utils.escapeHtml;
+
+/** 无需高亮的语言别名 */
+const PLAIN_LANGS = new Set(['', 'text', 'txt', 'plain', 'plaintext', 'mermaid', 'flowchart']);
+
+/** 用 highlight.js 给代码块上色；未知语言或高亮失败时退回纯文本转义 */
+function highlightCode(code: string, language: string): string {
+  const lang = language.toLowerCase();
+  try {
+    if (!PLAIN_LANGS.has(lang) && hljs.getLanguage(lang)) {
+      return hljs.highlight(code, { language: lang, ignoreIllegals: true }).value;
+    }
+  } catch {
+    /* 高亮失败退回纯文本 */
+  }
+  return escapeHtml(code);
+}
 
 export const markdown = new MarkdownIt({
   html: false,
@@ -31,7 +52,7 @@ markdown.renderer.rules.fence = (tokens, idx) => {
     `<span class="code-block__lang">${escapeHtml(language)}</span>`,
     '<button class="code-block__copy" type="button" title="复制代码">复制</button>',
     '</div>',
-    `<pre><code class="language-${escapeHtml(language)}">${escapeHtml(code)}</code></pre>`,
+    `<pre><code class="hljs language-${escapeHtml(language)}">${highlightCode(code, language)}</code></pre>`,
     '</div>\n',
   ].join('');
 };
