@@ -375,7 +375,8 @@ export async function renameGroup(groupId: string, newName: string): Promise<Int
         buildDescription(undefined, name),
       );
     } catch (error) {
-      remoteWarning = '（远端描述更新失败，可稍后重试）';
+      const detail = error instanceof Error ? error.message : String(error);
+      remoteWarning = `（远端描述更新失败：${detail}；本地改名已生效，可稍后重试）`;
     }
 
     await saveConfig({

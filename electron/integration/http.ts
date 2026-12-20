@@ -1,3 +1,4 @@
+import { net } from 'electron';
 import { classifyHttpError } from './core.ts';
 import { getProvider } from './providers.ts';
 import type { Collaborator, ErrorCode, PlatformUser, ProviderId } from '../../types/integration';
@@ -40,17 +41,26 @@ async function apiRequest<T>(
   if (provider !== 'gitee') headers.Authorization = `Bearer ${token}`;
   if (options.body) headers['Content-Type'] = 'application/json';
 
-  let response: Response;
-  try {
-    response = await fetch(url.toString(), {
-      method: options.method ?? 'GET',
-      headers,
-      body: options.body ? JSON.stringify(options.body) : undefined,
-      signal: AbortSignal.timeout(20000),
-    });
-  } catch (error) {
-    const detail = error instanceof Error ? error.message : String(error);
-    throw new ApiError(0, detail, 'NETWORK', `网络请求失败：${detail}`);
+  // 用 Chromium 网络栈（跟随系统代理）而非 Node fetch（直连不走代理），
+  // 避免代理网络环境下平台 API 全部失败；网络类错误自动重试 2 次
+  let response: Response | undefined;
+  let lastDetail = '';
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    try {
+      response = await net.fetch(url.toString(), {
+        method: options.method ?? 'GET',
+        headers,
+        body: options.body ? JSON.stringify(options.body) : undefined,
+        signal: AbortSignal.timeout(20000),
+      });
+      break;
+    } catch (error) {
+      lastDetail = error instanceof Error ? error.message : String(error);
+      if (attempt < 2) await new Promise((resolve) => setTimeout(resolve, 900));
+    }
+  }
+  if (!response) {
+    throw new ApiError(0, lastDetail, 'NETWORK', `网络请求失败：${lastDetail}`);
   }
 
   const raw = await response.text();

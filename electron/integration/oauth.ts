@@ -1,4 +1,4 @@
-import { shell } from 'electron';
+import { net, shell } from 'electron';
 import { getProvider } from './providers.ts';
 import { classifyHttpError, extractApiMessage } from './core.ts';
 import { resolveCurrentUser } from './http.ts';
@@ -21,7 +21,8 @@ function sleep(ms: number): Promise<void> {
 
 async function postForm(url: string, params: Record<string, string>): Promise<Response> {
   const body = new URLSearchParams(params);
-  return fetch(url, {
+  // Chromium 网络栈，跟随系统代理（Node fetch 直连在代理网络下会失败）
+  return net.fetch(url, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/x-www-form-urlencoded',
