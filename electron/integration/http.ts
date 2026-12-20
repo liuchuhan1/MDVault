@@ -164,14 +164,37 @@ export async function renameRepo(
       break;
   }
 
-  const data = await apiRequest<Record<string, unknown>>(provider, token, endpoint, {
-    method: provider === 'gitee' ? 'PATCH' : 'PUT',
-    body,
-  });
-  return {
-    fullName: String(data.full_name ?? data.path_with_namespace ?? `${repoFullName.split('/')[0]}/${newName}`),
-    webUrl: String(data.html_url ?? data.web_url ?? ''),
-  };
+  // 代理/劫持设备偶发对修改类请求返回假 404（上游连接失败时代理吐自己的 404 页面）。
+  // GitHub 官方 404 的 JSON 含 "docs.github.com" 特征，据此区分：
+  // 官方 404 → GET 探测复核（可达/网络错误都重试，同样 404 才是真无权限）；
+  // 非官方特征（HTML 等）→ 代理劫持，直接重试
+  let lastError: unknown;
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    try {
+      const data = await apiRequest<Record<string, unknown>>(provider, token, endpoint, {
+        method: provider === 'gitee' ? 'PATCH' : 'PUT',
+        body,
+      });
+      return {
+        fullName: String(data.full_name ?? data.path_with_namespace ?? `${repoFullName.split('/')[0]}/${newName}`),
+        webUrl: String(data.html_url ?? data.web_url ?? ''),
+      };
+    } catch (error) {
+      lastError = error;
+      if (!(error instanceof ApiError) || error.status !== 404) throw error;
+      const officialNotFound = error.raw.includes('docs.github.com');
+      if (officialNotFound) {
+        const probe = await apiRequest(provider, token, endpoint)
+          .then(() => 'reachable' as const)
+          .catch((probeError) =>
+            probeError instanceof ApiError && probeError.status === 404 ? 'missing' as const : 'network' as const,
+          );
+        if (probe === 'missing') throw error; // 令牌真无权限或仓库不存在
+      }
+      if (attempt < 2) await new Promise((resolve) => setTimeout(resolve, 1200));
+    }
+  }
+  throw lastError;
 }
 
 /** 搜索平台用户，用于分享 */

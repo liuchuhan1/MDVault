@@ -376,7 +376,7 @@ export async function renameGroup(groupId: string, newName: string): Promise<Int
       );
     } catch (error) {
       const detail = error instanceof Error ? error.message : String(error);
-      remoteWarning = `（远端描述更新失败：${detail}；本地改名已生效，可稍后重试）`;
+      remoteWarning = `（远端描述更新失败：${detail}；本地改名已生效，可稍后重试。若反复出现，请重新授权并确认浏览器登录的是仓库所有者账号）`;
     }
 
     await saveConfig({
