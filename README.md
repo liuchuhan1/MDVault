@@ -1,6 +1,6 @@
 # MDVault
 
-[![Release](https://img.shields.io/badge/release-v1.0.4-blue)](https://github.com/liuchuhan1/MDVault/releases/tag/v1.0.4)
+[![Release](https://img.shields.io/badge/release-v1.0.6-blue)](https://github.com/liuchuhan1/MDVault/releases/tag/v1.0.6)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey)](https://github.com/liuchuhan1/MDVault)
 
@@ -8,31 +8,31 @@
 
 ## 下载
 
-所有平台的安装包都在 [Releases v1.0.4](https://github.com/liuchuhan1/MDVault/releases/tag/v1.0.4) 附件中（无需登录）：
+所有平台的安装包都在 [Releases v1.0.6](https://github.com/liuchuhan1/MDVault/releases/tag/v1.0.6) 附件中（无需登录，由 GitHub Actions 三平台自动构建）：
 
 **Windows**
 
 | 版本 | 下载 |
 | --- | --- |
-| 安装包 | [MDVault Setup 1.0.4.exe](https://github.com/liuchuhan1/MDVault/releases/download/v1.0.4/MDVault.Setup.1.0.4.exe) |
-| 便携版（免安装） | [MDVault 1.0.4.exe](https://github.com/liuchuhan1/MDVault/releases/download/v1.0.4/MDVault.1.0.4.exe) |
+| 安装包 | [MDVault Setup 1.0.6.exe](https://github.com/liuchuhan1/MDVault/releases/download/v1.0.6/MDVault.Setup.1.0.6.exe) |
+| 便携版（免安装） | [MDVault 1.0.6.exe](https://github.com/liuchuhan1/MDVault/releases/download/v1.0.6/MDVault.1.0.6.exe) |
 
 **macOS**（Intel 芯片选 x64 版，M1/M2/M3 及更新芯片选 arm64 版；应用未做 Apple 公证，首次打开若被 Gatekeeper 拦截，请右键「打开」或在「系统设置 → 隐私与安全性」中放行）
 
 | 版本 | 下载 |
 | --- | --- |
-| Apple Silicon（arm64） | [MDVault-1.0.4-arm64.dmg](https://github.com/liuchuhan1/MDVault/releases/download/v1.0.4/MDVault-1.0.4-arm64.dmg) |
-| Intel（x64） | [MDVault-1.0.4.dmg](https://github.com/liuchuhan1/MDVault/releases/download/v1.0.4/MDVault-1.0.4.dmg) |
-| Apple Silicon zip | [MDVault-1.0.4-arm64-mac.zip](https://github.com/liuchuhan1/MDVault/releases/download/v1.0.4/MDVault-1.0.4-arm64-mac.zip) |
-| Intel zip | [MDVault-1.0.4-mac.zip](https://github.com/liuchuhan1/MDVault/releases/download/v1.0.4/MDVault-1.0.4-mac.zip) |
+| Apple Silicon（arm64） | [MDVault-1.0.6-arm64.dmg](https://github.com/liuchuhan1/MDVault/releases/download/v1.0.6/MDVault-1.0.6-arm64.dmg) |
+| Intel（x64） | [MDVault-1.0.6.dmg](https://github.com/liuchuhan1/MDVault/releases/download/v1.0.6/MDVault-1.0.6.dmg) |
+| Apple Silicon zip | [MDVault-1.0.6-arm64-mac.zip](https://github.com/liuchuhan1/MDVault/releases/download/v1.0.6/MDVault-1.0.6-arm64-mac.zip) |
+| Intel zip | [MDVault-1.0.6-mac.zip](https://github.com/liuchuhan1/MDVault/releases/download/v1.0.6/MDVault-1.0.6-mac.zip) |
 
 **Linux**
 
 | 版本 | 下载 |
 | --- | --- |
-| AppImage（x64） | [MDVault-1.0.4.AppImage](https://github.com/liuchuhan1/MDVault/releases/download/v1.0.4/MDVault-1.0.4.AppImage) |
+| AppImage（x64） | [MDVault-1.0.6.AppImage](https://github.com/liuchuhan1/MDVault/releases/download/v1.0.6/MDVault-1.0.6.AppImage) |
 
-> AppImage 首次运行：`chmod +x MDVault-1.0.4.AppImage && ./MDVault-1.0.4.AppImage`（或安装后通过桌面入口启动）。
+> AppImage 首次运行：`chmod +x MDVault-1.0.6.AppImage && ./MDVault-1.0.6.AppImage`（或安装后通过桌面入口启动）。
 
 ## 功能
 
@@ -50,12 +50,14 @@
 - **统一仓库标记**：仓库内写入 `.mdvault.json` 标记文件，软件据此识别专用仓库，拒绝接管普通仓库或重复标记。
 - **分组分享**：搜索平台用户并添加为协作者，支持只读 / 可编辑权限。
 - **三种视图**：编辑 / 分屏 / 预览，输入后自动保存（700ms 防抖）。
-- **增强渲染**：代码高亮与一键复制、**Mermaid 流程图**、表格、KaTeX 数学公式、Emoji、任务列表等。
+- **代码块语法高亮**：预览中的代码块按语言着色，支持 JavaScript / TypeScript / Python / Java / C / C++ / C# / Go / Rust / SQL / Shell / YAML / JSON / HTML / CSS / Ruby / Swift / Lua / Perl / Diff / Dockerfile 等常见语言，GitHub 风格配色随明暗主题自动切换；编辑器内的围栏代码块（```python 等）同步支持高亮，并保留一键复制按钮。
+- **增强渲染**：**Mermaid 流程图**、表格、KaTeX 数学公式、Emoji、任务列表等。
+- **关闭行为可选**：点击关闭按钮时询问「最小化到任务栏」还是「直接退出」，可勾选「记住我的选择，下次不再提示」；最小化后保留系统托盘图标（点击恢复窗口，右键菜单可打开/退出），后台同步不受影响；也可在设置中固定关闭行为，随时改回。
 - **本地安全**：令牌使用系统密钥链加密存储、克隆地址凭据不会发送给界面；Electron 上下文隔离，笔记正文不执行 HTML。
 
 ## 技术栈
 
-Electron 42 · React 19 · TypeScript · Vite 8 · CodeMirror 6 · markdown-it · Mermaid 13 · KaTeX · simple-git
+Electron 42 · React 19 · TypeScript · Vite 8 · CodeMirror 6 · markdown-it · highlight.js · Mermaid 13 · KaTeX · simple-git
 
 ## 快速开始
 
@@ -129,7 +131,7 @@ npm run pack:linux   # Linux：生成 AppImage 到 release/
 
 - 导入时校验标记，普通仓库、外来软件标记、残缺标记、版本不兼容的仓库都会被拒绝接管。
 - 分组名重复、仓库已被其它分组绑定、标记重复登记等情况会被拦截并提示。
-- 重命名分组/仓库时，本地标记与远端描述会同步更新。
+- 重命名分组/仓库时，本地标记、远端仓库内的 `.mdvault.json`（自动提交并推送）与仓库描述三处同步更新。
 
 **分享分组**
 
@@ -145,11 +147,11 @@ npm run pack:linux   # Linux：生成 AppImage 到 release/
 
 顶部切换 **编辑 / 分屏 / 预览**：
 
-- **编辑**：CodeMirror 编辑器，支持 Markdown 语法高亮与自动换行。
+- **编辑**：CodeMirror 编辑器，支持 Markdown 语法高亮、围栏代码块按语言高亮与自动换行。
 - **分屏**：左侧编辑、右侧实时渲染。
 - **预览**：专注阅读渲染后的页面。
 
-预览支持：标题、列表、引用、链接、图片、表格、行内/围栏代码块（带复制按钮）、`mermaid` / `flowchart` 代码块渲染为流程图、`$行内公式$` 与 `$$块级公式$$`、以及 `:smile:` 等 Emoji 写法。
+预览支持：标题、列表、引用、链接、图片、表格、行内/围栏代码块（语法高亮 + 复制按钮）、`mermaid` / `flowchart` 代码块渲染为流程图、`$行内公式$` 与 `$$块级公式$$`、以及 `:smile:` 等 Emoji 写法。
 
 示例：
 
@@ -169,7 +171,13 @@ flowchart LR
 质能方程：$E = mc^2$
 
 :rocket: 开始记录
-````
+```
+
+### 6. 关闭行为与系统托盘
+
+- 默认点击窗口关闭按钮会弹出询问：**最小化到任务栏**（推荐，后台同步不中断）或**直接退出**，可勾选「记住我的选择，下次不再提示」。
+- 最小化后窗口隐藏，系统托盘保留 MDVault 图标：单击图标恢复窗口，右键菜单提供「打开 MDVault」与「退出」。
+- 设置中的「点击关闭按钮时」可随时在**每次询问 / 最小化到任务栏 / 直接退出**之间切换。`
 
 ## 目录结构
 
