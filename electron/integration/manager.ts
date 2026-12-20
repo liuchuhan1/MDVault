@@ -385,7 +385,30 @@ export async function activateGroup(groupId: string | null): Promise<Integration
   }
 }
 
-/** 重命名分组（同时更新本地标记与远端描述） */
+/**
+ * 把分组标记文件（.mdvault.json）的改动提交并推送到远端仓库。
+ * 只暂存标记文件本身，不夹带未保存的笔记改动；推送失败时先变基重试一次。
+ */
+async function commitAndPushMarker(group: RepoGroup, message: string): Promise<void> {
+  const config = getConfig();
+  const localPath = path.join(config.storageDir, group.localDir);
+  const client = simpleGit({ baseDir: localPath });
+  await client.addConfig('user.name', config.authorName || 'MDVault', false, 'local');
+  await client.addConfig('user.email', config.authorEmail || 'mdvault@local', false, 'local');
+  await client.add(MARKER_FILE);
+  const staged = (await client.raw('diff', '--cached', '--name-only')).trim();
+  if (!staged) return; // 标记内容无变化，无需提交
+  await client.commit(message);
+  try {
+    await client.push('origin', group.branch);
+  } catch {
+    // 远端可能有新提交（另一台设备同步过），先变基再推一次
+    await client.pull('origin', group.branch, { '--rebase': null });
+    await client.push('origin', group.branch);
+  }
+}
+
+/** 重命名分组（同时更新本地标记、远端仓库标记提交与远端描述） */
 export async function renameGroup(groupId: string, newName: string): Promise<IntegrationResult> {
   try {
     const config = getConfig();
@@ -406,7 +429,17 @@ export async function renameGroup(groupId: string, newName: string): Promise<Int
     const localPath = path.join(config.storageDir, group.localDir);
     await fs.writeFile(path.join(localPath, MARKER_FILE), `${JSON.stringify(marker, null, 2)}\n`, 'utf-8');
 
-    let remoteWarning = '';
+    const warnings: string[] = [];
+
+    // ① 远端仓库内的 .mdvault.json 也要更新：提交并推送标记文件
+    try {
+      await commitAndPushMarker(group, `重命名分组：${group.marker.groupName} → ${name}`);
+    } catch (error) {
+      const detail = error instanceof Error ? error.message : String(error);
+      warnings.push(`远端标记推送失败：${detail}；本地标记已改，下次同步该分组时会自动提交推送`);
+    }
+
+    // ② 更新远端仓库描述
     try {
       const token = await resolveToken(group.provider, group.authType);
       await renameRepo(
@@ -418,14 +451,15 @@ export async function renameGroup(groupId: string, newName: string): Promise<Int
       );
     } catch (error) {
       const detail = error instanceof Error ? error.message : String(error);
-      remoteWarning = `（远端描述更新失败：${detail}；本地改名已生效，可稍后重试。若反复出现，请重新授权并确认浏览器登录的是仓库所有者账号）`;
+      warnings.push(`远端描述更新失败：${detail}`);
     }
 
     await saveConfig({
       ...config,
       groups: config.groups.map((item) => (item.id === groupId ? { ...item, name, marker } : item)),
     });
-    return success(`分组已重命名为「${name}」${remoteWarning}。`);
+    const suffix = warnings.length ? `（${warnings.join('；')}）` : '（远端标记与描述已同步）';
+    return success(`分组已重命名为「${name}」${suffix}。`);
   } catch (error) {
     return toResult(error);
   }
@@ -462,6 +496,15 @@ export async function renameGroupRepo(groupId: string, newRepoName: string): Pro
     await client.removeRemote('origin').catch(() => undefined);
     await client.addRemote('origin', cloneUrl);
 
+    // 远端仓库内的 .mdvault.json 同步更新（repoFullName 已变化）
+    const warnings: string[] = [];
+    try {
+      await commitAndPushMarker({ ...group, repoFullName: renamed.fullName }, `重命名仓库：${group.repoFullName} → ${renamed.fullName}`);
+    } catch (error) {
+      const detail = error instanceof Error ? error.message : String(error);
+      warnings.push(`远端标记推送失败：${detail}；本地标记已改，下次同步该分组时会自动提交推送`);
+    }
+
     await saveConfig({
       ...config,
       groups: config.groups.map((item) =>
@@ -477,7 +520,7 @@ export async function renameGroupRepo(groupId: string, newRepoName: string): Pro
       ),
       gitRepoUrl: stripCredentials(cloneUrl),
     });
-    return success(`仓库已重命名为 ${renamed.fullName}。`);
+    return success(`仓库已重命名为 ${renamed.fullName}${warnings.length ? `（${warnings.join('；')}）` : '（远端标记已同步）'}。`);
   } catch (error) {
     return toResult(error);
   }

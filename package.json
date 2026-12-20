@@ -1,6 +1,6 @@
 {
   "name": "mdvault",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "description": "跨平台 Markdown 笔记软件，支持私有 Git 仓库同步",
   "main": "dist-electron/main.js",
   "author": "liuchuhan1",
